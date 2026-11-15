@@ -1,0 +1,22 @@
+# Environment variables
+.env
+.env.local
+
+# Java
+backend/target/
+*.class
+
+# Node.js
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+
+# VS Code
+.vscode/
+
+# Operating system
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
