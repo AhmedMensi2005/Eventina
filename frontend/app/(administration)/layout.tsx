@@ -1,4 +1,4 @@
-import AdminNavbar from "@/components/admin/navbar/AdminNavbar";
+import AdminNavbar from "@/features/admin/navbar/AdminNavbar";
 
 export default function AdminLayout({
   children,
