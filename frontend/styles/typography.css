@@ -1,0 +1,76 @@
+
+body {
+  font-family: var(--font-sans);
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 24px;
+  color: var(--color-text);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1,
+.text-page-title {
+  font-family: var(--font-serif);
+  font-size: 40px;
+  font-weight: 400;
+  line-height: 44px;
+  margin: 0;
+}
+
+h2,
+.text-section {
+  font-family: var(--font-serif);
+  font-size: 24px;
+  font-weight: 400;
+  line-height: 30px;
+  margin: 0;
+}
+
+h3,
+.text-card-title {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+  margin: 0;
+}
+
+p,
+.text-body {
+  font-size: 15px;
+  line-height: 24px;
+}
+
+label,
+.text-label {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+}
+
+.text-overline {
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 16px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+
+.text-indicator {
+  font-family: var(--font-serif);
+  font-size: 44px;
+  line-height: 48px;
+  color: var(--color-primary);
+}
+
+a {
+  color: var(--color-highlight);
+  text-underline-offset: 3px;
+}
+
+:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
