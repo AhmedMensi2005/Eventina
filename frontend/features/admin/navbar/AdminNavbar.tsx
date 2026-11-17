@@ -12,7 +12,7 @@ const navigationItems = [
   { label: "Équipe", href: "/admin/team" },
   { label: "Statistiques", href: "/admin/statistics" },
 ];
-
+//use pathname fct traja3 l path li enti fih mich url bkolou
 export default function AdminNavbar() {
   const pathname = usePathname();
 
@@ -29,7 +29,7 @@ export default function AdminNavbar() {
               pathname === item.href ||
               (item.href !== "/admin" &&
                 pathname.startsWith(item.href));
-
+                //isactive traja3 true si pathname = item.href ou si pathname starts with item.href sauf pour /admin
             return (
               <Link
                 key={item.href}
