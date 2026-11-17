@@ -2,13 +2,16 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+
 import {
   getJoinForumByEvent,
   getQuestionsByEvent,
+  submitRegistrationAnswers,
   type JoinQuestionDraft,
   type JoinForum,
   toJoinQuestionDraft,
 } from "@/services/joinForm.service";
+
 import ForumEditor from "./ForumEditor";
 import styles from "./JoinForm.module.css";
 
@@ -16,18 +19,30 @@ interface JoinFormProps {
   eventId: number;
 }
 
+type AnswerValue = string | string[];
+
+const TEST_REGISTRATION_ID = 1; // Temporary: replace with the real registration ID later.
+
 export default function JoinForm({ eventId }: JoinFormProps) {
   const [forum, setForum] = useState<JoinForum | null>(null);
   const [questions, setQuestions] = useState<JoinQuestionDraft[]>([]);
   const [draftQuestions, setDraftQuestions] = useState<JoinQuestionDraft[]>([]);
+
+  const [answers, setAnswers] = useState<Record<number, AnswerValue>>({});
+
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [loadError, setLoadError] = useState("");
+  const [submitError, setSubmitError] = useState("");
+  const [success, setSuccess] = useState("");
+
+  const [submitting, setSubmitting] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
 
+  // Load the join form and its questions.
   const fetchJoinForm = useCallback(async () => {
     try {
       setLoading(true);
-      setError("");
+      setLoadError("");
 
       const [forumData, questionsData] = await Promise.all([
         getJoinForumByEvent(eventId),
@@ -43,7 +58,7 @@ export default function JoinForm({ eventId }: JoinFormProps) {
       setDraftQuestions(configuredQuestions);
     } catch (err) {
       console.error("Failed to load join form:", err);
-      setError("Unable to load the join form. Please try again.");
+      setLoadError("Unable to load the join form. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -52,13 +67,41 @@ export default function JoinForm({ eventId }: JoinFormProps) {
   useEffect(() => {
     if (!eventId || Number.isNaN(eventId)) {
       setLoading(false);
-      setError("Invalid event ID.");
+      setLoadError("Invalid event ID.");
       return;
     }
 
     void fetchJoinForm();
   }, [eventId, fetchJoinForm]);
 
+  // Update a text, textarea, dropdown or radio answer.
+  const updateAnswer = (questionId: number, value: AnswerValue) => {
+    setAnswers((previous) => ({
+      ...previous,
+      [questionId]: value,
+    }));
+
+    setSubmitError("");
+    setSuccess("");
+  };
+
+  // Toggle an option inside a multiple-choice answer.
+  const toggleMultipleChoice = (
+    questionId: number,
+    option: string,
+    checked: boolean
+  ) => {
+    const currentValue = answers[questionId];
+    const currentOptions = Array.isArray(currentValue) ? currentValue : [];
+
+    const updatedOptions = checked
+      ? [...currentOptions, option]
+      : currentOptions.filter((item) => item !== option);
+
+    updateAnswer(questionId, updatedOptions);
+  };
+
+  // Admin form editing.
   const startEditing = () => {
     setDraftQuestions(questions);
     setIsEditing(true);
@@ -72,15 +115,76 @@ export default function JoinForm({ eventId }: JoinFormProps) {
   const handleSaved = (savedQuestions: JoinQuestionDraft[]) => {
     setQuestions(savedQuestions);
     setDraftQuestions(savedQuestions);
+    setAnswers({});
     setIsEditing(false);
   };
 
+  // Submit participant answers to Spring Boot.
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+
+    setSubmitError("");
+    setSuccess("");
+
+    // Validate required questions.
+    const unansweredQuestion = questions.find((question) => {
+      if (!question.required) return false;
+
+      const answer = answers[question.id];
+
+      if (Array.isArray(answer)) {
+        return answer.length === 0;
+      }
+
+      return !answer || !answer.trim();
+    });
+
+    if (unansweredQuestion) {
+      setSubmitError(
+        `Please answer the required question: ${unansweredQuestion.content}`
+      );
+      return;
+    }
+
+    setSubmitting(true);
+
+    try {
+      const answerList = questions.map((question) => {
+        const answer = answers[question.id];
+
+        return {
+          questionId: question.id,
+          content: Array.isArray(answer)
+            ? JSON.stringify(answer)
+            : answer ?? "",
+        };
+      });
+
+      await submitRegistrationAnswers(
+        TEST_REGISTRATION_ID,
+        answerList
+      );
+
+      setSuccess("Your answers have been submitted successfully!");
+    } catch (err) {
+      console.error("Failed to submit answers:", err);
+      setSubmitError(
+        "Failed to submit your answers. Please try again."
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  // Render the correct input for each question.
   const renderQuestionField = (question: JoinQuestionDraft) => {
+    const questionId = question.id;
+    const currentAnswer = answers[questionId];
+
     const commonProps = {
-      id: `question-${question.id}`,
-      name: `question-${question.id}`,
+      id: `question-${questionId}`,
+      name: `question-${questionId}`,
       placeholder: question.placeholder || "Your answer",
-      disabled: true,
       required: question.required,
     };
 
@@ -91,6 +195,8 @@ export default function JoinForm({ eventId }: JoinFormProps) {
             {...commonProps}
             rows={4}
             className={styles.fieldInput}
+            value={typeof currentAnswer === "string" ? currentAnswer : ""}
+            onChange={(e) => updateAnswer(questionId, e.target.value)}
           />
         );
 
@@ -99,13 +205,15 @@ export default function JoinForm({ eventId }: JoinFormProps) {
           <select
             {...commonProps}
             className={styles.fieldInput}
-            defaultValue=""
+            value={typeof currentAnswer === "string" ? currentAnswer : ""}
+            onChange={(e) => updateAnswer(questionId, e.target.value)}
           >
             <option value="" disabled>
               Select an option
             </option>
+
             {question.options.map((option, index) => (
-              <option key={`${question.id}-${index}`} value={option}>
+              <option key={`${questionId}-${index}`} value={option}>
                 {option}
               </option>
             ))}
@@ -116,8 +224,18 @@ export default function JoinForm({ eventId }: JoinFormProps) {
         return (
           <div className={styles.choiceGroup}>
             {question.options.map((option, index) => (
-              <label key={`${question.id}-${index}`} className={styles.choiceOption}>
-                <input type="radio" name={commonProps.name} disabled />
+              <label
+                key={`${questionId}-${index}`}
+                className={styles.choiceOption}
+              >
+                <input
+                  type="radio"
+                  name={commonProps.name}
+                  value={option}
+                  checked={currentAnswer === option}
+                  required={question.required}
+                  onChange={() => updateAnswer(questionId, option)}
+                />
                 <span>{option}</span>
               </label>
             ))}
@@ -127,32 +245,81 @@ export default function JoinForm({ eventId }: JoinFormProps) {
       case "MULTIPLE_CHOICE":
         return (
           <div className={styles.choiceGroup}>
-            {question.options.map((option, index) => (
-              <label key={`${question.id}-${index}`} className={styles.choiceOption}>
-                <input type="checkbox" disabled />
-                <span>{option}</span>
-              </label>
-            ))}
+            {question.options.map((option, index) => {
+              const selectedOptions = Array.isArray(currentAnswer)
+                ? currentAnswer
+                : [];
+
+              return (
+                <label
+                  key={`${questionId}-${index}`}
+                  className={styles.choiceOption}
+                >
+                  <input
+                    type="checkbox"
+                    checked={selectedOptions.includes(option)}
+                    onChange={(e) =>
+                      toggleMultipleChoice(
+                        questionId,
+                        option,
+                        e.target.checked
+                      )
+                    }
+                  />
+                  <span>{option}</span>
+                </label>
+              );
+            })}
           </div>
         );
 
       case "CHECKBOX":
+        if (question.options.length > 0) {
+          return (
+            <div className={styles.choiceGroup}>
+              {question.options.map((option, index) => {
+                const selectedOptions = Array.isArray(currentAnswer)
+                  ? currentAnswer
+                  : [];
+
+                return (
+                  <label
+                    key={`${questionId}-${index}`}
+                    className={styles.choiceOption}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={selectedOptions.includes(option)}
+                      onChange={(e) =>
+                        toggleMultipleChoice(
+                          questionId,
+                          option,
+                          e.target.checked
+                        )
+                      }
+                    />
+                    <span>{option}</span>
+                  </label>
+                );
+              })}
+            </div>
+          );
+        }
+
         return (
-          <div className={styles.choiceGroup}>
-            {question.options.length > 0 ? (
-              question.options.map((option, index) => (
-                <label key={`${question.id}-${index}`} className={styles.choiceOption}>
-                  <input type="checkbox" disabled />
-                  <span>{option}</span>
-                </label>
-              ))
-            ) : (
-              <label className={styles.choiceOption}>
-                <input type="checkbox" disabled />
-                <span>{question.content}</span>
-              </label>
-            )}
-          </div>
+          <label className={styles.choiceOption}>
+            <input
+              type="checkbox"
+              checked={currentAnswer === "true"}
+              onChange={(e) =>
+                updateAnswer(
+                  questionId,
+                  e.target.checked ? "true" : ""
+                )
+              }
+            />
+            <span>{question.content}</span>
+          </label>
         );
 
       default: {
@@ -169,6 +336,8 @@ export default function JoinForm({ eventId }: JoinFormProps) {
             {...commonProps}
             type={inputType}
             className={styles.fieldInput}
+            value={typeof currentAnswer === "string" ? currentAnswer : ""}
+            onChange={(e) => updateAnswer(questionId, e.target.value)}
           />
         );
       }
@@ -183,11 +352,15 @@ export default function JoinForm({ eventId }: JoinFormProps) {
     );
   }
 
-  if (error) {
+  if (loadError) {
     return (
       <main className={styles.container}>
-        <p className={styles.error}>{error}</p>
-        <button type="button" onClick={() => void fetchJoinForm()}>
+        <p className={styles.error}>{loadError}</p>
+
+        <button
+          type="button"
+          onClick={() => void fetchJoinForm()}
+        >
           Try again
         </button>
       </main>
@@ -232,7 +405,8 @@ export default function JoinForm({ eventId }: JoinFormProps) {
               </div>
 
               <span className={styles.questionCount}>
-                {questions.length} {questions.length === 1 ? "question" : "questions"}
+                {questions.length}{" "}
+                {questions.length === 1 ? "question" : "questions"}
               </span>
             </div>
 
@@ -241,15 +415,22 @@ export default function JoinForm({ eventId }: JoinFormProps) {
                 No registration questions have been added yet.
               </p>
             ) : (
-              <div className={styles.questionList}>
+              <form
+                className={styles.questionList}
+                onSubmit={handleSubmit}
+              >
                 {questions.map((question) => (
-                  <div key={question.id} className={styles.questionField}>
+                  <div
+                    key={question.id}
+                    className={styles.questionField}
+                  >
                     {question.inputType !== "CHECKBOX" && (
                       <label
                         htmlFor={`question-${question.id}`}
                         className={styles.fieldLabel}
                       >
                         {question.content}
+
                         {question.required && (
                           <span className={styles.requiredMark}>*</span>
                         )}
@@ -259,11 +440,27 @@ export default function JoinForm({ eventId }: JoinFormProps) {
                     {renderQuestionField(question)}
 
                     {question.helpText && (
-                      <p className={styles.fieldHelp}>{question.helpText}</p>
+                      <p className={styles.fieldHelp}>
+                        {question.helpText}
+                      </p>
                     )}
                   </div>
                 ))}
-              </div>
+
+                {submitError && (
+                  <p className={styles.error}>{submitError}</p>
+                )}
+
+                {success && <p>{success}</p>}
+
+                <button
+                  type="submit"
+                  className={styles.primaryButton}
+                  disabled={submitting}
+                >
+                  {submitting ? "Submitting..." : "Submit Answers"}
+                </button>
+              </form>
             )}
           </section>
         </>

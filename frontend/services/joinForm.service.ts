@@ -107,3 +107,20 @@ export const deleteQuestion = async (
 ): Promise<void> => {
   await api.delete(`/questions/${questionId}`);
 };
+
+export interface AnswerSubmission {
+  questionId: number;
+  content: string;
+}
+
+export const submitRegistrationAnswers = async (
+  registrationId: number,
+  answers: AnswerSubmission[]
+): Promise<string> => {
+  const response = await api.post<string>(
+    `/api/answers/registration/${registrationId}`,
+    answers
+  );
+
+  return response.data;
+};
