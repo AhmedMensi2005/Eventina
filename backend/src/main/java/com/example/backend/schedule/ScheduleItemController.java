@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 @RestController
-@RequestMapping("g")
+@RequestMapping("/schedule")
 public class ScheduleItemController {
 
     private final ScheduleItemService scheduleItemService;
