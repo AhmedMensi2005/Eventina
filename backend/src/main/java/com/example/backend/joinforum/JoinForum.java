@@ -1,12 +1,8 @@
 
 package com.example.backend.joinforum;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import com.example.backend.event.Event;
+import jakarta.persistence.*;
 
 @Entity
 @Table(name = "join_forums")
@@ -18,6 +14,10 @@ public class JoinForum {
 
     @Column(nullable = false, length = 150)
     private String title;
+
+    @OneToOne
+    @JoinColumn(name = "event_id", unique = true)
+    private Event event;
 
     public JoinForum() {
     }
@@ -36,5 +36,13 @@ public class JoinForum {
 
     public void setTitle(String title) {
         this.title = title;
+    }
+
+    public Event getEvent() {
+        return event;
+    }
+
+    public void setEvent(Event event) {
+        this.event = event;
     }
 }

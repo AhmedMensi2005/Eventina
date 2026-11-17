@@ -1,0 +1,233 @@
+
+.container {
+  width: 100%;
+  min-height: 100%;
+  padding: var(--space-4);
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+/* Header */
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.eyebrow {
+  margin: 0 0 var(--space-1);
+  color: var(--color-muted);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.header h1 {
+  margin-bottom: var(--space-1);
+  color: var(--color-primary);
+}
+
+.subtitle {
+  margin: 0;
+  color: var(--color-muted);
+}
+
+/* Buttons */
+
+.primaryButton {
+  flex-shrink: 0;
+  padding: 0.75rem 1.5rem;
+  border: none;
+  border-radius: var(--radius-control);
+  background: var(--color-primary);
+  color: var(--color-surface);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.primaryButton:hover {
+  background: var(--color-highlight);
+}
+
+.primaryButton:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* Registration form preview */
+
+.preview {
+  width: 100%;
+  padding: var(--space-3);
+  border: var(--border-default);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+}
+
+.sectionHeading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.sectionHeading h2 {
+  margin-bottom: var(--space-1);
+  color: var(--color-primary);
+}
+
+.sectionHeading p {
+  margin: 0;
+  color: var(--color-muted);
+}
+
+.questionCount {
+  flex-shrink: 0;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-alt);
+  color: var(--color-primary);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+/* Dynamic question fields */
+
+.questionList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.questionField {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.fieldLabel {
+  color: var(--color-text);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.requiredMark {
+  margin-left: 0.25rem;
+  color: var(--color-highlight);
+}
+
+.fieldInput {
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.75rem 1rem;
+  border: var(--border-default);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.fieldInput::placeholder {
+  color: var(--color-muted);
+  opacity: 0.75;
+}
+
+.fieldInput:focus {
+  border-color: var(--color-highlight);
+  outline: none;
+  box-shadow: 0 0 0 var(--focus-ring-width) var(--color-surface-alt);
+}
+
+.fieldInput:disabled {
+  cursor: default;
+  opacity: 1;
+  color: var(--color-text);
+  background: var(--color-surface);
+}
+
+textarea.fieldInput {
+  min-height: 7rem;
+  resize: vertical;
+}
+
+select.fieldInput {
+  cursor: default;
+}
+
+.fieldHelp {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+/* Choice fields */
+
+.choiceGroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.choiceOption {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--color-text);
+  font-size: 0.9rem;
+  cursor: default;
+}
+
+.choiceOption input {
+  accent-color: var(--color-primary);
+}
+
+/* Empty and error states */
+
+.emptyState {
+  margin: 0;
+  padding: var(--space-3);
+  border: var(--border-default);
+  border-radius: var(--radius-control);
+  color: var(--color-muted);
+  text-align: center;
+}
+
+.error {
+  margin: 0;
+  color: var(--color-danger);
+}
+
+/* Responsive */
+
+@media (max-width: 48rem) {
+  .container {
+    padding: var(--space-2);
+  }
+
+  .header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .primaryButton {
+    align-self: flex-start;
+  }
+
+  .preview {
+    padding: var(--space-2);
+  }
+
+  .sectionHeading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
