@@ -1,0 +1,243 @@
+/* Reuse the project's global colors, spacing, and typography. */
+.card {
+  padding: var(--space-3);
+  border: var(--border-default);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+}
+
+.introduction {
+  margin: var(--space-1) 0 var(--space-3);
+  color: var(--color-muted);
+}
+
+.daySelector {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-bottom: var(--space-3);
+}
+
+.dayButton {
+  padding: var(--space-1) var(--space-2);
+  border: var(--border-default);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: var(--color-primary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.dayButton:hover {
+  background: var(--color-surface-alt);
+}
+
+/* The button's existing accessibility state also controls its selected style. */
+.dayButton[aria-pressed="true"] {
+  background: var(--color-primary);
+  color: var(--color-surface);
+}
+
+.dayHeading {
+  margin-bottom: var(--space-3);
+  color: var(--color-primary);
+}
+
+.emptyState {
+  padding: var(--space-3);
+  border-radius: var(--radius-control);
+  background: var(--color-surface-alt);
+}
+
+.emptyDescription {
+  margin: var(--space-1) 0 0;
+  color: var(--color-muted);
+}
+
+.eventDates {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+}
+
+.eventDateValue {
+  margin: 0;
+}
+
+.timeline {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.activity {
+  display: grid;
+  grid-template-columns: 5rem minmax(0, 1fr);
+  gap: var(--space-2);
+}
+
+.startTime {
+  padding-top: 0.125rem;
+  color: var(--color-primary);
+}
+
+.activityContent {
+  position: relative;
+  padding: 0 0 var(--space-3) var(--space-3);
+  border-left: var(--border-default);
+  overflow-wrap: anywhere;
+}
+
+.activity:last-child .activityContent {
+  padding-bottom: 0;
+}
+
+.timelineDot {
+  position: absolute;
+  top: 0.375rem;
+  left: -0.25rem;
+  width: var(--space-1);
+  height: var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--color-highlight);
+}
+
+.activityDescription {
+  margin: var(--space-1) 0 0;
+  color: var(--color-muted);
+  white-space: pre-line;
+}
+
+.endTime {
+  margin: var(--space-1) 0 0;
+  color: var(--color-muted);
+}
+
+.demoNotice {
+  margin: 0 0 var(--space-2);
+  color: var(--color-muted);
+}
+
+.headingRow,
+.formActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.primaryButton,
+.secondaryButton,
+.editButton {
+  border: var(--border-default);
+  border-radius: var(--radius-control);
+  padding: var(--space-1) var(--space-2);
+  font: inherit;
+  cursor: pointer;
+}
+
+.primaryButton {
+  background: var(--color-primary);
+  color: var(--color-surface);
+}
+
+.primaryButton:hover {
+  background: var(--color-highlight);
+}
+
+.secondaryButton,
+.editButton {
+  background: var(--color-surface);
+  color: var(--color-primary);
+}
+
+.secondaryButton:hover,
+.editButton:hover {
+  background: var(--color-surface-alt);
+}
+
+.editButton {
+  padding: 0 var(--space-1);
+  font-size: 0.8125rem;
+}
+
+.editor {
+  margin-bottom: var(--space-3);
+  padding: var(--space-3);
+  border: var(--border-default);
+  border-radius: var(--radius-card);
+  background: var(--color-surface-alt);
+}
+
+.formFields {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.field {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.field input,
+.field textarea {
+  width: 100%;
+  min-width: 0;
+  padding: var(--space-1);
+  border: var(--border-default);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.field textarea {
+  resize: vertical;
+}
+
+.dateFields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: var(--space-2);
+}
+
+.formActions {
+  justify-content: flex-start;
+}
+
+.formFields:disabled {
+  opacity: 0.65;
+}
+
+.formFields:disabled button {
+  cursor: wait;
+}
+
+.feedback {
+  color: var(--color-success);
+}
+
+.feedback:empty {
+  margin: 0;
+}
+
+.error {
+  margin: 0;
+  color: var(--color-danger);
+}
+
+@media (min-width: 40rem) {
+  .card {
+    padding: var(--space-4);
+  }
+
+  .activity {
+    grid-template-columns: 6rem minmax(0, 1fr);
+  }
+}

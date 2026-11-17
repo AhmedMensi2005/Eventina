@@ -22,7 +22,7 @@ public class ScheduleItem {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-
+    //hedhi bich t9oul raw barcha items mta3 schedule ykounou m3a event wa7ed w lazy bich ma yjibch kol 7ajet l event ken ki t3ayet l methode mta3 event 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "event_id", nullable = false)
     private Event event;
