@@ -1,3 +1,5 @@
+
+import { Suspense } from "react";
 import AdminNavbar from "@/features/admin/navbar/AdminNavbar";
 
 export default function AdminLayout({
@@ -7,7 +9,10 @@ export default function AdminLayout({
 }) {
   return (
     <>
-      <AdminNavbar />
+      <Suspense fallback={null}>
+        <AdminNavbar />
+      </Suspense>
+
       <main>{children}</main>
     </>
   );
