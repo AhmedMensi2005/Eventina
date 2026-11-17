@@ -1,6 +1,12 @@
-export default function AdminEvents() {
+
+import AdminNavbar from "@/features/admin/navbar/AdminNavbar";
+import PageEvent from "@/features/admin/events/PageEvent";
+
+export default function AdminEventsPage() {
   return (
-    <h1>Events</h1>
+    <>
+      <AdminNavbar />
+      <PageEvent />
+    </>
   );
 }
-

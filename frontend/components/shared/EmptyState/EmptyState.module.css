@@ -1,0 +1,118 @@
+.container {
+  width: 100%;
+  min-height: 435px;
+  padding: 60px 24px;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+
+  text-align: center;
+
+  background-color: var(--color-surface);
+  border: var(--border-default);
+  border-radius: var(--radius-card);
+}
+
+/* Icône */
+
+.iconContainer {
+  width: 64px;
+  height: 64px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  margin-bottom: 22px;
+
+  background-color: var(--color-surface-alt);
+  color: var(--color-primary);
+
+  border-radius: 12px;
+}
+
+/* Titre */
+
+.title {
+  margin: 0;
+
+  font-family: var(--font-serif);
+  font-size: 27px;
+  font-weight: 400;
+
+  color: var(--color-primary);
+}
+
+/* Description */
+
+.description {
+  max-width: 510px;
+
+  margin: 24px 0 28px;
+
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.7;
+
+  color: var(--color-muted);
+}
+
+/* Bouton */
+
+.resetButton {
+  min-width: 278px;
+  min-height: 58px;
+
+  padding: 12px 24px;
+
+  border: none;
+  border-radius: var(--radius-control);
+
+  background-color: var(--color-primary);
+  color: var(--color-surface);
+
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 600;
+
+  cursor: pointer;
+
+  transition:
+    background-color 0.2s ease,
+    transform 0.2s ease;
+}
+
+.resetButton:hover {
+  background-color: var(--color-highlight);
+  transform: translateY(-2px);
+}
+
+.resetButton:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* Responsive */
+
+@media (max-width: 650px) {
+  .container {
+    min-height: 360px;
+    padding: 40px 18px;
+  }
+
+  .title {
+    font-size: 23px;
+  }
+
+  .description {
+    font-size: 14px;
+  }
+
+  .resetButton {
+    min-width: 0;
+    width: 100%;
+    max-width: 278px;
+  }
+}

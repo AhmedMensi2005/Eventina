@@ -1,5 +1,9 @@
 "use client";
+import CreateEvent from "@/features/events/CreateEvent";
 
+export default function CreateEventPage() {
+  return <CreateEvent />;
+}
 import { useEffect, useState } from "react";
 
 export default function Home() {

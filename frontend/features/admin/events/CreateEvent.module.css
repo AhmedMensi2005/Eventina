@@ -1,0 +1,39 @@
+
+.createButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+
+  min-height: 44px;
+  padding: 10px 20px;
+
+  background-color: var(--color-primary);
+  color: var(--color-surface);
+
+  border: none;
+  border-radius: var(--radius-control);
+
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+
+  cursor: pointer;
+  white-space: nowrap;
+
+  transition: background-color 0.2s ease;
+}
+
+.createButton:hover {
+  background-color: var(--color-highlight);
+}
+
+.plus {
+  font-size: 18px;
+  line-height: 1;
+}
+
+.createButton:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
