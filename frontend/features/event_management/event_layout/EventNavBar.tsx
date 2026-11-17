@@ -6,20 +6,20 @@ import { useParams, usePathname } from "next/navigation";
 import styles from "./EventNavBar.module.css";
 
 const event = {
-  title: "Rencontre communautaire d’automne",
-  category: "ÉVÉNEMENT COMMUNAUTAIRE",
-  status: "Publié",
-  date: "Mardi 17 novembre",
-  hours: "18 h 00 – 20 h 30",
-  location: "Salle principale",
+  title: "Autumn Community Gathering",
+  category: "COMMUNITY EVENT",
+  status: "Published",
+  date: "Tuesday, 17 November",
+  hours: "18:00 – 20:30",
+  location: "Main Hall",
   participants: 85,
   capacity: 120,
 };
 
 const tabs = [
   { label: "Description", slug: "description" },
-  { label: "Contexte", slug: "context" },
-  { label: "Planning", slug: "planning" },
+  { label: "Context", slug: "context" },
+  { label: "Schedule", slug: "planning" },
   { label: "Join Form", slug: "join-form" },
 ];
 
@@ -31,7 +31,7 @@ export default function EventNavBar() {
   return (
     <header className={styles.header}>
       <Link href="/admin/events" className={styles.backLink}>
-        ← Tous les événements
+        ← All events
       </Link>
 
       <div className={styles.eventInfo}>
@@ -51,19 +51,19 @@ export default function EventNavBar() {
         </div>
 
         <div className={styles.metadataItem}>
-          <span className={styles.metadataLabel}>HORAIRES</span>
+          <span className={styles.metadataLabel}>HOURS</span>
           <span className={styles.metadataValue}>{event.hours}</span>
         </div>
 
         <div className={styles.metadataItem}>
-          <span className={styles.metadataLabel}>LIEU</span>
+          <span className={styles.metadataLabel}>LOCATION</span>
           <span className={styles.metadataValue}>{event.location}</span>
         </div>
 
         <div className={styles.metadataItem}>
-          <span className={styles.metadataLabel}>PARTICIPATION</span>
+          <span className={styles.metadataLabel}>PARTICIPANTS</span>
           <span className={styles.metadataValue}>
-            {event.participants} / {event.capacity} inscrits
+            {event.participants} / {event.capacity} registered
           </span>
         </div>
       </div>
@@ -71,13 +71,14 @@ export default function EventNavBar() {
       <nav className={styles.tabs}>
         {tabs.map((tab) => {
           const href = `${basePath}/${tab.slug}`;
-          const isDefaultDescription =
-  pathname === basePath && tab.slug === "description";
 
-const active =
-  isDefaultDescription ||
-  pathname === href ||
-  pathname.startsWith(`${href}/`);
+          const isDefaultDescription =
+            pathname === basePath && tab.slug === "description";
+
+          const active =
+            isDefaultDescription ||
+            pathname === href ||
+            pathname.startsWith(`${href}/`);
 
           return (
             <Link
