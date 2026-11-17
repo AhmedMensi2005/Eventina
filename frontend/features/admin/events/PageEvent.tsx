@@ -5,9 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import EventCard from "@/features/admin/events/EventCard";
 import EmptyState from "@/components/shared/EmptyState/EmptyState";
-import CreateEvent from "@/features/admin/events/CreateEvent";
 import EventFilters from "@/features/admin/events/EventFilters";
-
 
 import type {
   TabType,
@@ -230,13 +228,9 @@ export default function PageEvent() {
             Créez, coordonnez et suivez tous vos événements.
           </p>
         </div>
-
-        <div className={styles.headerActions}>
-          <CreateEvent />
-        </div>
       </section>
 
-      {/* BARRE DE FILTRATION */}
+      {/* FILTRES ET CRÉATION */}
 
       <EventFilters
         activeTab={activeTab}

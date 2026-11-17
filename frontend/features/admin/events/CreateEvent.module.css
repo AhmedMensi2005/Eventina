@@ -1,10 +1,11 @@
+
 .createButton {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: var(--space-1);
 
-  min-height: 40px;
+  min-height: 44px;
   padding: 10px 20px;
 
   background-color: var(--color-primary);

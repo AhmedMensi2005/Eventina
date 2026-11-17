@@ -1,3 +1,4 @@
+
 .eventsPage {
   min-height: calc(100vh - 52px);
   padding: var(--space-3);
@@ -49,14 +50,6 @@
 
   font-size: 13px;
   color: var(--color-muted);
-}
-
-/* Bouton de création */
-
-.headerActions {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
 }
 
 /* Section événements */
@@ -130,11 +123,6 @@
     gap: var(--space-2);
 
     margin-bottom: var(--space-3);
-  }
-
-  .headerActions {
-    width: 100%;
-    justify-content: flex-start;
   }
 
   .pageTitle {

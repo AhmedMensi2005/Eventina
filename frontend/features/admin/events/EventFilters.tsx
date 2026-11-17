@@ -1,9 +1,14 @@
 
 "use client";
 
+import CreateEvent from "./CreateEvent";
 import styles from "./EventFilters.module.css";
 
-export type TabType = "ALL" | "UPCOMING" | "DRAFT" | "PAST";
+export type TabType =
+  | "ALL"
+  | "UPCOMING"
+  | "DRAFT"
+  | "PAST";
 
 export type DateFilterType =
   | "ALL"
@@ -42,6 +47,8 @@ export default function EventFilters({
 }: EventFiltersProps) {
   return (
     <section className={styles.toolbar}>
+
+      {/* ONGLETS */}
 
       <div className={styles.tabs}>
         <button
@@ -85,7 +92,10 @@ export default function EventFilters({
         </button>
       </div>
 
+      {/* RECHERCHE, DATE ET CRÉATION */}
+
       <div className={styles.filters}>
+
         <input
           type="search"
           className={styles.searchInput}
@@ -99,7 +109,9 @@ export default function EventFilters({
           className={styles.dateSelect}
           value={dateFilter}
           onChange={(event) =>
-            setDateFilter(event.target.value as DateFilterType)
+            setDateFilter(
+              event.target.value as DateFilterType
+            )
           }
           aria-label="Filtrer par date"
         >
@@ -108,6 +120,9 @@ export default function EventFilters({
           <option value="UPCOMING">À venir</option>
           <option value="PAST">Passés</option>
         </select>
+
+        <CreateEvent />
+
       </div>
 
     </section>

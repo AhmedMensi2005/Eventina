@@ -1,7 +1,8 @@
 
-import Link from "next/link";
+
 import type { Event, EventStatus } from "@/types/event";
 import styles from "./EventCard.module.css";
+import ViewEvent from "./ViewEvent";
 
 type EventCardProps = {
   event: Event;
@@ -23,25 +24,31 @@ export default function EventCard({ event }: EventCardProps) {
   const startDate = new Date(event.startsAt);
   const endDate = new Date(event.endsAt);
 
-  const formattedDate = startDate.toLocaleDateString("fr-FR", {
-    day: "2-digit",
-    month: "long",
-    year: "numeric",
-  });
-
-  const formattedStartTime = startDate.toLocaleTimeString("fr-FR", {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-
-  const formattedEndTime = endDate.toLocaleTimeString("fr-FR", {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-
   const isValidDate =
     !Number.isNaN(startDate.getTime()) &&
     !Number.isNaN(endDate.getTime());
+
+  const formattedDate = isValidDate
+    ? startDate.toLocaleDateString("fr-FR", {
+        day: "2-digit",
+        month: "long",
+        year: "numeric",
+      })
+    : "Date indisponible";
+
+  const formattedStartTime = isValidDate
+    ? startDate.toLocaleTimeString("fr-FR", {
+        hour: "2-digit",
+        minute: "2-digit",
+      })
+    : "";
+
+  const formattedEndTime = isValidDate
+    ? endDate.toLocaleTimeString("fr-FR", {
+        hour: "2-digit",
+        minute: "2-digit",
+      })
+    : "";
 
   return (
     <article className={styles.card}>
@@ -49,10 +56,12 @@ export default function EventCard({ event }: EventCardProps) {
       <div className={styles.cover}>
         <div className={styles.coverOverlay}>
           <span className={styles.date}>
-            {isValidDate ? formattedDate : "Date indisponible"}
+            {formattedDate}
           </span>
 
-          <h2 className={styles.title}>{event.title}</h2>
+          <h2 className={styles.title}>
+            {event.title}
+          </h2>
 
           <span className={styles.time}>
             {isValidDate
@@ -84,12 +93,8 @@ export default function EventCard({ event }: EventCardProps) {
           </span>
         </div>
 
-        <Link
-          href={`/admin/events/${event.id}`}
-          className={styles.viewButton}
-        >
-          Voir l'événement
-        </Link>
+        {/* Bouton Voir l'événement */}
+        <ViewEvent eventId={event.id} />
       </div>
     </article>
   );

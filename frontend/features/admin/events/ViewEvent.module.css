@@ -1,0 +1,49 @@
+
+.viewButton {
+  width: 100%;
+  min-height: 38px;
+  margin-top: 8px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  border: 1px solid var(--color-highlight);
+  border-radius: var(--radius-control);
+
+  background-color: transparent;
+  color: var(--color-primary);
+
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.viewButton:hover {
+  background-color: var(--color-primary);
+  color: var(--color-surface);
+}
+
+.viewButton:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+.toolbarContainer {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
+  margin-bottom: var(--space-3);
+}
+
+@media (max-width: 900px) {
+  .toolbarContainer {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
