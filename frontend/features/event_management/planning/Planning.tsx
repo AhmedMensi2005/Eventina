@@ -22,7 +22,7 @@ type PlanningProps = {
 
 // Format a calendar day without converting the backend's local dates to UTC.
 function formatDay(day: string) {
-  return new Intl.DateTimeFormat("fr-FR", {
+  return new Intl.DateTimeFormat("en-GB", {
     weekday: "long",
     day: "numeric",
     month: "long",
@@ -32,7 +32,7 @@ function formatDay(day: string) {
 
 // Extract the local time from an ISO date such as 2026-11-20T09:30:00.
 function formatTime(dateTime: string) {
-  return dateTime.slice(11, 16).replace(":", " h ");
+  return dateTime.slice(11, 16);
 }
 
 // Show activities in chronological order, grouped under their starting day.
@@ -74,21 +74,21 @@ export default function Planning({ items, eventStartsAt, eventEndsAt, onSave }: 
     };
 
     if (!input.title) {
-      setError("Le titre est obligatoire.");
+      setError("A title is required.");
       return;
     }
     if (!input.startsAt || !input.endsAt || input.endsAt <= input.startsAt) {
-      setError("La fin doit être après le début de l’activité.");
+      setError("The activity must end after it starts.");
       return;
     }
     if ((eventStartsAt && input.startsAt < eventStartsAt)
       || (eventEndsAt && input.endsAt > eventEndsAt)) {
-      setError("L’activité doit rester dans les dates et horaires de l’événement.");
+      setError("The activity must be within the event's dates and times.");
       return;
     }
     if (items.some((item) => item.id !== editingId
       && input.startsAt < item.endsAt && input.endsAt > item.startsAt)) {
-      setError("Ces horaires chevauchent une autre activité.");
+      setError("These times overlap another activity.");
       return;
     }
 
@@ -97,9 +97,9 @@ export default function Planning({ items, eventStartsAt, eventEndsAt, onSave }: 
       await onSave(input, editingId);
       setSelectedDay(input.startsAt.slice(0, 10));
       setForm(null);
-      setMessage(editingId === null ? "Activité ajoutée." : "Activité modifiée.");
+      setMessage(editingId === null ? "Activity added." : "Activity updated.");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "L’enregistrement a échoué. Réessayez.");
+      setError(cause instanceof Error ? cause.message : "Saving failed. Please try again.");
     } finally {
       setSaving(false);
     }
@@ -127,15 +127,15 @@ export default function Planning({ items, eventStartsAt, eventEndsAt, onSave }: 
       className={styles.card}
     >
       <div className={styles.headingRow}>
-        <h2 id="planning-title">Le programme de votre événement</h2>
+        <h2 id="planning-title">Your event schedule</h2>
         {onSave && !form && (
           <button type="button" className={styles.primaryButton} onClick={() => openForm()}>
-            Ajouter une activité
+            Add activity
           </button>
         )}
       </div>
       <p className={styles.introduction}>
-        Retrouvez les activités et les horaires de chaque journée.
+        Explore the activities and times for each day.
       </p>
 
       <p role="status" className={styles.feedback}>{message}</p>
@@ -143,11 +143,11 @@ export default function Planning({ items, eventStartsAt, eventEndsAt, onSave }: 
       {form && (
         <form className={styles.editor} onSubmit={saveActivity} aria-labelledby="activity-editor-title">
           <h3 id="activity-editor-title">
-            {editingId === null ? "Ajouter une activité" : "Modifier l’activité"}
+            {editingId === null ? "Add activity" : "Edit activity"}
           </h3>
           <fieldset className={styles.formFields} disabled={saving}>
             <div className={styles.field}>
-              <label htmlFor="activity-title">Titre *</label>
+              <label htmlFor="activity-title">Title *</label>
               <input ref={titleInput} id="activity-title" required maxLength={150}
                 value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} />
             </div>
@@ -158,13 +158,13 @@ export default function Planning({ items, eventStartsAt, eventEndsAt, onSave }: 
             </div>
             <div className={styles.dateFields}>
               <div className={styles.field}>
-                <label htmlFor="activity-start">Date et heure de début *</label>
+                <label htmlFor="activity-start">Start date and time *</label>
                 <input id="activity-start" type="datetime-local" required
                   min={eventStartsAt?.slice(0, 16)} max={eventEndsAt?.slice(0, 16)}
                   value={form.startsAt} onChange={(event) => setForm({ ...form, startsAt: event.target.value })} />
               </div>
               <div className={styles.field}>
-                <label htmlFor="activity-end">Date et heure de fin *</label>
+                <label htmlFor="activity-end">End date and time *</label>
                 <input id="activity-end" type="datetime-local" required
                   min={eventStartsAt?.slice(0, 16)} max={eventEndsAt?.slice(0, 16)}
                   value={form.endsAt} onChange={(event) => setForm({ ...form, endsAt: event.target.value })} />
@@ -173,11 +173,11 @@ export default function Planning({ items, eventStartsAt, eventEndsAt, onSave }: 
             {error && <p role="alert" className={styles.error}>{error}</p>}
             <div className={styles.formActions}>
               <button type="submit" className={styles.primaryButton}>
-                {saving ? "Enregistrement…" : "Enregistrer"}
+                {saving ? "Saving…" : "Save"}
               </button>
               <button type="button" className={styles.secondaryButton}
                 onClick={() => { setForm(null); setError(""); }}>
-                Annuler
+                Cancel
               </button>
             </div>
           </fieldset>
@@ -186,7 +186,7 @@ export default function Planning({ items, eventStartsAt, eventEndsAt, onSave }: 
 
       {days.length > 1 && (
         <div
-          aria-label="Choisir une journée"
+          aria-label="Choose a day"
           className={styles.daySelector}
         >
           {days.map((day, index) => (
@@ -194,11 +194,11 @@ export default function Planning({ items, eventStartsAt, eventEndsAt, onSave }: 
               key={day}
               type="button"
               aria-pressed={activeDay === day}
-              aria-label={`Jour ${index + 1} : ${formatDay(day)}`}
+              aria-label={`Day ${index + 1}: ${formatDay(day)}`}
               onClick={() => setSelectedDay(day)}
               className={styles.dayButton}
             >
-              Jour {index + 1}
+              Day {index + 1}
             </button>
           ))}
         </div>
@@ -212,20 +212,20 @@ export default function Planning({ items, eventStartsAt, eventEndsAt, onSave }: 
 
       {visibleItems.length === 0 ? (
         <div className={styles.emptyState}>
-          <h3>Le programme sera bientôt disponible</h3>
+          <h3>The schedule will be available soon</h3>
           <p className={styles.emptyDescription}>
-            Aucune activité n’a encore été ajoutée à cet événement.
+            No activities have been added to this event yet.
           </p>
           {eventStartsAt && eventEndsAt && (
             <dl className={styles.eventDates}>
               <div>
-                <dt className="text-label">Début de l’événement</dt>
+                <dt className="text-label">Event starts</dt>
                 <dd className={styles.eventDateValue}>
                   {formatDay(eventStartsAt.slice(0, 10))} · {formatTime(eventStartsAt)}
                 </dd>
               </div>
               <div>
-                <dt className="text-label">Fin de l’événement</dt>
+                <dt className="text-label">Event ends</dt>
                 <dd className={styles.eventDateValue}>
                   {formatDay(eventEndsAt.slice(0, 10))} · {formatTime(eventEndsAt)}
                 </dd>
@@ -253,8 +253,8 @@ export default function Planning({ items, eventStartsAt, eventEndsAt, onSave }: 
                   <h3>{item.title}</h3>
                   {onSave && !form && (
                     <button type="button" className={styles.editButton}
-                      aria-label={`Modifier ${item.title}`} onClick={() => openForm(item)}>
-                      Modifier
+                      aria-label={`Edit ${item.title}`} onClick={() => openForm(item)}>
+                      Edit
                     </button>
                   )}
                 </div>
@@ -264,7 +264,7 @@ export default function Planning({ items, eventStartsAt, eventEndsAt, onSave }: 
                   </p>
                 )}
                 <p className={`text-label ${styles.endTime}`}>
-                  Jusqu’à <time dateTime={item.endsAt}>{formatTime(item.endsAt)}</time>
+                  Until <time dateTime={item.endsAt}>{formatTime(item.endsAt)}</time>
                   {item.endsAt.slice(0, 10) !== item.startsAt.slice(0, 10)
                     && ` · ${formatDay(item.endsAt.slice(0, 10))}`}
                 </p>

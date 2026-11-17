@@ -8,57 +8,57 @@ import styles from "@/features/event_management/planning/Planning.module.css";
 const demoItems: PlanningItem[] = [
   {
     id: 1,
-    title: "Accueil",
-    description: "Bienvenue, installation et premiers échanges.",
+    title: "Welcome",
+    description: "Welcome, settling in, and introductions.",
     startsAt: "2026-11-20T18:00:00",
     endsAt: "2026-11-20T18:20:00",
   },
   {
     id: 2,
-    title: "Conférence",
-    description: "Un temps d’inspiration pour ouvrir la discussion.",
+    title: "Talk",
+    description: "An inspiring session to start the discussion.",
     startsAt: "2026-11-20T18:20:00",
     endsAt: "2026-11-20T19:00:00",
   },
   {
     id: 3,
-    title: "Table ronde",
-    description: "Croiser les points de vue et partager ses expériences.",
+    title: "Roundtable",
+    description: "Explore different perspectives and share experiences.",
     startsAt: "2026-11-20T19:00:00",
     endsAt: "2026-11-20T19:45:00",
   },
   {
     id: 4,
-    title: "Cocktail",
-    description: "Poursuivre les rencontres dans un cadre convivial.",
+    title: "Networking reception",
+    description: "Continue conversations in a relaxed setting.",
     startsAt: "2026-11-20T19:45:00",
     endsAt: "2026-11-20T20:30:00",
   },
   {
     id: 5,
-    title: "Atelier participatif",
-    description: "Une deuxième journée pour échanger et construire ensemble.",
+    title: "Interactive workshop",
+    description: "A second day to exchange ideas and work together.",
     startsAt: "2026-11-21T09:00:00",
     endsAt: "2026-11-21T11:00:00",
   },
   {
     id: 6,
-    title: "Rencontres nocturnes",
-    description: "Une activité qui commence le premier jour et se termine après minuit.",
+    title: "Late-night meetup",
+    description: "An activity that starts on the first day and ends after midnight.",
     startsAt: "2026-11-20T23:00:00",
     endsAt: "2026-11-21T01:00:00",
   },
   {
     id: 7,
-    title: "Pause café",
+    title: "Coffee break",
     description: null,
     startsAt: "2026-11-21T11:00:00",
     endsAt: "2026-11-21T11:15:00",
   },
   {
     id: 8,
-    title: "Bilan et clôture",
-    description: "Partager les idées de l’atelier et préparer les prochaines rencontres.",
+    title: "Wrap-up and closing",
+    description: "Share ideas from the workshop and plan future meetups.",
     startsAt: "2026-11-21T11:15:00",
     endsAt: "2026-11-21T12:00:00",
   },
@@ -82,7 +82,7 @@ export default function PlanningPage() {
   return (
     <div>
       <p className={`text-label ${styles.demoNotice}`}>
-        Aperçu du planning · Données de démonstration. Les modifications sont réinitialisées au rechargement.
+        Schedule preview · Sample data. Changes reset when you reload the page.
       </p>
       <Planning
         items={items}
