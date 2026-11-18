@@ -9,7 +9,6 @@ import {
   submitRegistrationAnswers,
   type JoinQuestionDraft,
   type JoinForum,
-  toJoinQuestionDraft,
 } from "@/services/joinForm.service";
 
 import ForumEditor from "./ForumEditor";
@@ -49,9 +48,7 @@ export default function JoinForm({ eventId }: JoinFormProps) {
         getQuestionsByEvent(eventId),
       ]);
 
-      const configuredQuestions = questionsData.map((question, index) =>
-        toJoinQuestionDraft(question, index)
-      );
+     const configuredQuestions = questionsData;
 
       setForum(forumData);
       setQuestions(configuredQuestions);
