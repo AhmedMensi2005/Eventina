@@ -50,7 +50,7 @@ export default function Login() {
       console.log("Authenticated user:", user);
 
       // Redirect after successful login
-      router.push("/admin");
+      router.push("/admin/events");
 
     } catch (err: any) {
       const status = err.response?.status;

@@ -31,19 +31,19 @@ export default function NotFound() {
 
         switch (user.role) {
           case "ADMIN":
-            router.replace("/admin");
+            router.replace("/admin/events");
             break;
 
           case "MANAGER":
-            router.replace("/admin");
+            router.replace("/admin/events");
             break;
 
           case "ORGANIZER":
-            router.replace("/admin");
+            router.replace("/admin/events");
             break;
 
           case "PARTICIPANT":
-            router.replace("/admin");
+            router.replace("/admin/events");
             break;
 
           default:

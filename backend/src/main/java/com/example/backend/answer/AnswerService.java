@@ -56,7 +56,6 @@ public class AnswerService {
                 .orElseThrow(() ->
                     new IllegalArgumentException("Question not found."));
 
-            // Check whether this registration already has an answer.
             Answer answer = answerRepository
                 .findByRegistrationIdAndQuestionId(
                     registrationId,
@@ -64,7 +63,6 @@ public class AnswerService {
                 )
                 .orElseGet(Answer::new);
 
-            // Create or update the answer.
             answer.setRegistration(registration);
             answer.setQuestion(question);
             answer.setContent(request.getContent());
@@ -73,5 +71,24 @@ public class AnswerService {
         }
 
         return answerRepository.saveAll(answers);
+    }
+
+    @Transactional(readOnly = true)
+    public List<AnswerResponse> getAnswersByRegistration(
+            Long registrationId) {
+
+        if (!registrationRepository.existsById(registrationId)) {
+            throw new IllegalArgumentException("Registration not found.");
+        }
+
+        return answerRepository.findByRegistrationId(registrationId)
+            .stream()
+            .map(answer -> new AnswerResponse(
+                answer.getQuestion().getId(),
+                answer.getQuestion().getContent(),
+                answer.getQuestion().getType().name(),
+                answer.getContent()
+            ))
+            .toList();
     }
 }
