@@ -12,6 +12,7 @@ public record TicketIssuedEvent(
     String location,
     String accessToken
 ) {
+    // Records normally print every field, including the private ticket link and recipient.
     @Override
     public String toString() {
         return "TicketIssuedEvent[ticketId=" + ticketId + "]";
