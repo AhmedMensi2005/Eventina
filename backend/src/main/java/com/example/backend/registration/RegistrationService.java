@@ -2,12 +2,18 @@
 package com.example.backend.registration;
 
 import org.springframework.stereotype.Service;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import com.example.backend.event.Event;
 import com.example.backend.event.EventRepository;
 import com.example.backend.user.User;
 import com.example.backend.user.UserRepository;
+import com.example.backend.ticket.TicketResponse;
+import com.example.backend.ticket.TicketService;
+import com.example.backend.registration.EventRegistration.RegistrationStatus;
 
 @Service
 public class RegistrationService {
@@ -15,14 +21,33 @@ public class RegistrationService {
     private final RegistrationRepository registrationRepository;
     private final EventRepository eventRepository;
     private final UserRepository userRepository;
+    private final TicketService ticketService;
 
     public RegistrationService(
             RegistrationRepository registrationRepository,
             EventRepository eventRepository,
-            UserRepository userRepository) {
+            UserRepository userRepository,
+            TicketService ticketService) {
         this.registrationRepository = registrationRepository;
         this.eventRepository = eventRepository;
         this.userRepository = userRepository;
+        this.ticketService = ticketService;
+    }
+
+    @Transactional
+    @PreAuthorize("hasAnyRole('ORGANIZER', 'ADMIN')")
+    public TicketResponse approve(Long registrationId) {
+        EventRegistration registration = registrationRepository.findByIdForUpdate(registrationId)
+            .orElseThrow(() -> new ResponseStatusException(
+                HttpStatus.NOT_FOUND, "Registration not found"));
+
+        if (registration.getStatus() == RegistrationStatus.CANCELLED) {
+            throw new ResponseStatusException(
+                HttpStatus.CONFLICT, "Cancelled registrations cannot be approved");
+        }
+
+        registration.setStatus(RegistrationStatus.CONFIRMED);
+        return ticketService.issueForConfirmedRegistration(registrationId);
     }
 
     @Transactional
