@@ -38,7 +38,7 @@ Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/bui
 ## Participant tickets
 
 The public `/ticket/[accessToken]` page displays approved registrations with a QR
-code and print support. Start with `/ticket/demo-approved` in development.
+code and print support after signing in with the registered account.
 See the [ticket feature guide](features/ticket/README.md) for all demo states,
-server-side API configuration, the provisional Spring Boot response contract,
+API configuration, the integrated Spring Boot response contract,
 privacy behavior, and frontend check commands.

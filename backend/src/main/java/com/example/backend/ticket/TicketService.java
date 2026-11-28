@@ -1,6 +1,9 @@
 package com.example.backend.ticket;
 
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
@@ -14,6 +17,7 @@ import com.example.backend.registration.RegistrationRepository;
 
 @Service
 public class TicketService {
+    private static final Logger log = LoggerFactory.getLogger(TicketService.class);
 
     private final TicketRepository ticketRepository;
     private final RegistrationRepository registrationRepository;
@@ -76,7 +80,14 @@ public class TicketService {
         } while (accessToken.equals(qrToken));
 
         // Flush within the approval transaction: constraint failures also roll back approval.
-        Ticket ticket = ticketRepository.saveAndFlush(new Ticket(registration, accessToken, qrToken));
+        Ticket ticket;
+        try {
+            ticket = ticketRepository.saveAndFlush(new Ticket(registration, accessToken, qrToken));
+        } catch (DataIntegrityViolationException exception) {
+            // Database exception details can contain both private token values.
+            log.warn("Ticket persistence failed for registration id {}", registration.getId());
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Ticket could not be created; retry approval");
+        }
         eventPublisher.publishEvent(new TicketIssuedEvent(
             ticket.getId(), registration.getUser().getEmail(),
             registration.getUser().getFirstName() + " " + registration.getUser().getLastName(),

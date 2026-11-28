@@ -1,179 +1,126 @@
-import assert from "node:assert/strict";
+﻿import assert from "node:assert/strict";
 import { beforeEach, afterEach, test, mock } from "node:test";
 import { getTicket } from "../services/ticket.service";
 
-const approved = {
-  status: "APPROVED",
-  participantName: "Amira Ben Salem",
-  eventTitle: "Creative Gathering",
-  startsAt: "2027-06-19T09:30:00+01:00",
-  location: "Tunis",
-  timeZone: "Africa/Tunis",
+const backendTicket = {
+  registrationStatus: "CONFIRMED",
+  accessToken: "private-access-credential",
+  participant: { firstName: "Amira", lastName: "Ben Salem", email: "private@example.test" },
+  event: { title: "Creative Gathering", startsAt: "2027-06-19T09:30:00", location: "Tunis" },
   qrToken: "qr-secret-different-from-access-token",
 };
-
+const approved = {
+  status: "APPROVED", participantName: "Amira Ben Salem", eventTitle: "Creative Gathering",
+  startsAt: "2027-06-19T09:30:00", location: "Tunis", qrToken: backendTicket.qrToken,
+};
+const environmentKeys = ["NODE_ENV", "NEXT_PUBLIC_TICKET_USE_MOCKS", "TICKET_API_URL", "NEXT_PUBLIC_API_URL"];
 const originalEnvironment = { ...process.env };
 beforeEach(() => {
   Object.assign(process.env, {
-    NODE_ENV: "test",
-    TICKET_USE_MOCKS: "false",
-    TICKET_API_URL: "http://spring.test/api/tickets/",
+    NODE_ENV: "test", NEXT_PUBLIC_TICKET_USE_MOCKS: "false", TICKET_API_URL: "http://spring.test/api/tickets/",
   });
 });
 afterEach(() => {
   mock.restoreAll();
-  for (const key of ["NODE_ENV", "TICKET_USE_MOCKS", "TICKET_API_URL"]) {
+  for (const key of environmentKeys) {
     if (originalEnvironment[key] === undefined) delete process.env[key];
     else process.env[key] = originalEnvironment[key];
   }
 });
-
 function respond(body: unknown, status = 200) {
-  return mock.method(globalThis, "fetch", async () =>
-    Response.json(body, { status }),
-  );
+  return mock.method(globalThis, "fetch", async () => Response.json(body, { status }));
 }
+const fetchTicket = (token = "access-token") => getTicket(token, "test.jwt.credential");
 
-test("fetches the encoded access token without caching and preserves the backend QR token", async () => {
-  const fetchMock = respond({ ...approved, email: "private@example.com" });
-  const result = await getTicket("access+token/part?x=1");
-  assert.deepEqual(result, {
-    state: "approved",
-    ticket: approved,
-    isMock: false,
-  });
-  const args = fetchMock.mock.calls[0].arguments as unknown as [
-    string,
-    RequestInit,
-  ];
-  assert.equal(
-    args[0],
-    "http://spring.test/api/tickets/access%2Btoken%2Fpart%3Fx%3D1",
-  );
-  assert.equal(args[1].cache, "no-store");
-  assert.equal(args[1].redirect, "error");
-  assert.ok(args[1].signal instanceof AbortSignal);
-  assert.equal(
-    "email" in (result.state === "approved" ? result.ticket : {}),
-    false,
-  );
+test("adapts the Spring DTO, authenticates, avoids caching, and preserves the separate QR token", async () => {
+  const fetchMock = respond(backendTicket);
+  const result = await fetchTicket("access+token/part?x=1");
+  assert.deepEqual(result, { state: "approved", ticket: approved, isMock: false });
+  const [url, options] = fetchMock.mock.calls[0].arguments as unknown as [string, RequestInit];
+  assert.equal(url, "http://spring.test/api/tickets/access%2Btoken%2Fpart%3Fx%3D1");
+  assert.equal(options.cache, "no-store");
+  assert.equal(options.redirect, "error");
+  assert.deepEqual(options.headers, { Accept: "application/json", Authorization: "Bearer test.jwt.credential" });
+  assert.ok(options.signal instanceof AbortSignal);
+  assert.ok(result.state === "approved");
+  assert.equal("email" in result.ticket, false);
+  assert.equal("accessToken" in result.ticket, false);
 });
 
+test("requires sign-in before fetching and uses the Docker proxy by default", async () => {
+  const fetchMock = respond(backendTicket);
+  assert.deepEqual(await getTicket("access-token"), { state: "unauthenticated" });
+  assert.equal(fetchMock.mock.callCount(), 0);
+  delete process.env.TICKET_API_URL;
+  delete process.env.NEXT_PUBLIC_API_URL;
+  await fetchTicket();
+  assert.equal((fetchMock.mock.calls[0].arguments as unknown[])[0], "/api/backend/api/tickets/access-token");
+});
 for (const [status, state] of [
-  [400, "invalid"],
-  [401, "invalid"],
-  [404, "invalid"],
-  [410, "revoked"],
-  [403, "error"],
-  [429, "error"],
-  [500, "error"],
+  [400, "invalid"], [401, "unauthenticated"], [403, "invalid"], [404, "invalid"],
+  [410, "revoked"], [429, "error"], [500, "error"],
 ] as const) {
-  test(`maps HTTP ${status} to ${state} without displaying a QR code`, async () => {
-    respond(approved, status);
-    assert.deepEqual(await getTicket("access-token"), { state });
+  test("maps HTTP " + status + " to " + state, async () => {
+    respond(backendTicket, status);
+    assert.deepEqual(await fetchTicket(), { state });
   });
 }
-
-for (const [status, state] of [
-  ["REVOKED", "revoked"],
-  ["PENDING", "invalid"],
-  ["REJECTED", "invalid"],
-  ["INVALID", "invalid"],
-] as const) {
-  test(`handles a ${status} JSON response without displaying participant data`, async () => {
-    respond({ ...approved, status });
-    assert.deepEqual(await getTicket("access-token"), { state });
+for (const [registrationStatus, state] of [["CANCELLED", "revoked"], ["PENDING", "invalid"], ["UNKNOWN", "error"]] as const) {
+  test("handles registration status " + registrationStatus, async () => {
+    respond({ ...backendTicket, registrationStatus });
+    assert.deepEqual(await fetchTicket(), { state });
   });
 }
-
 for (const [name, body] of [
-  ["missing fields", { status: "APPROVED" }],
-  ["unrecognized status", { ...approved, status: "ACTIVE" }],
-  ["empty participant", { ...approved, participantName: " " }],
-  ["invalid date", { ...approved, startsAt: "not-a-date" }],
-  ["date without offset", { ...approved, startsAt: "2027-06-19T09:30:00" }],
-  ["invalid time zone", { ...approved, timeZone: "invalid/zone" }],
-  ["empty QR token", { ...approved, qrToken: "" }],
-  ["oversize multibyte QR token", { ...approved, qrToken: "é".repeat(751) }],
+  ["missing participant", { ...backendTicket, participant: null }],
+  ["empty participant", { ...backendTicket, participant: { firstName: " ", lastName: "Name" } }],
+  ["invalid date", { ...backendTicket, event: { ...backendTicket.event, startsAt: "not-a-date" } }],
+  ["invented timezone", { ...backendTicket, event: { ...backendTicket.event, startsAt: "2027-06-19T09:30:00Z" } }],
+  ["missing event", { ...backendTicket, event: undefined }],
+  ["empty QR token", { ...backendTicket, qrToken: "" }],
+  ["oversize multibyte QR token", { ...backendTicket, qrToken: "é".repeat(751) }],
   ["null payload", null],
 ] as const) {
-  test(`rejects ${name} as an API error`, async () => {
+  test("rejects " + name, async () => {
     respond(body);
-    assert.deepEqual(await getTicket("access-token"), { state: "error" });
+    assert.deepEqual(await fetchTicket(), { state: "error" });
   });
 }
-
-test("accepts an omitted event time zone for UTC display", async () => {
-  const ticket = { ...approved, timeZone: undefined };
-  respond(ticket);
-  assert.equal((await getTicket("access-token")).state, "approved");
+test("preserves PostgreSQL fractional local timestamps", async () => {
+  respond({ ...backendTicket, event: { ...backendTicket.event, startsAt: "2027-06-19T09:30:00.123456" } });
+  const result = await fetchTicket();
+  assert.ok(result.state === "approved");
+  assert.equal(result.ticket.startsAt, "2027-06-19T09:30:00.123456");
 });
-
-test("handles unreachable API, timeouts, and malformed JSON", async () => {
-  for (const error of [
-    new TypeError("network failed"),
-    new DOMException("timeout", "TimeoutError"),
-  ]) {
-    const fetchMock = mock.method(globalThis, "fetch", async () => {
-      throw error;
-    });
-    assert.deepEqual(await getTicket("access-token"), { state: "error" });
+test("handles unreachable APIs, timeouts, and malformed JSON", async () => {
+  for (const error of [new TypeError("network failed"), new DOMException("timeout", "TimeoutError")]) {
+    const fetchMock = mock.method(globalThis, "fetch", async () => { throw error; });
+    assert.deepEqual(await fetchTicket(), { state: "error" });
     fetchMock.mock.restore();
   }
   mock.method(globalThis, "fetch", async () => new Response("not JSON"));
-  assert.deepEqual(await getTicket("access-token"), { state: "error" });
+  assert.deepEqual(await fetchTicket(), { state: "error" });
 });
-
 test("rejects malformed access tokens before contacting the API", async () => {
-  const fetchMock = respond(approved);
-  for (const token of [
-    "",
-    " ",
-    "line\nbreak",
-    "with space",
-    "x".repeat(2049),
-  ]) {
-    assert.deepEqual(await getTicket(token), { state: "invalid" });
-  }
+  const fetchMock = respond(backendTicket);
+  for (const token of ["", " ", "line\nbreak", "with space", "x".repeat(2049)])
+    assert.deepEqual(await fetchTicket(token), { state: "invalid" });
   assert.equal(fetchMock.mock.callCount(), 0);
 });
-
-test("uses explicit demo scenarios only in development", async () => {
-  Object.assign(process.env, {
-    NODE_ENV: "development",
-    TICKET_USE_MOCKS: "true",
-  });
+test("development mocks require explicit opt-in and recognize only demo tokens", async () => {
+  Object.assign(process.env, { NODE_ENV: "development", NEXT_PUBLIC_TICKET_USE_MOCKS: "true" });
   delete process.env.TICKET_API_URL;
-  const fetchMock = respond(approved);
+  const fetchMock = respond(backendTicket);
   const result = await getTicket("demo-approved");
-  assert.equal(result.state, "approved");
   assert.ok(result.state === "approved" && result.isMock);
   assert.deepEqual(await getTicket("demo-revoked"), { state: "revoked" });
-  assert.deepEqual(await getTicket("demo-error"), { state: "error" });
-  assert.deepEqual(await getTicket("demo-invalid"), { state: "invalid" });
   assert.deepEqual(await getTicket("random-token"), { state: "invalid" });
   assert.equal(fetchMock.mock.callCount(), 0);
+  delete process.env.NEXT_PUBLIC_TICKET_USE_MOCKS;
+  assert.deepEqual(await getTicket("demo-approved"), { state: "unauthenticated" });
 });
-
-test("production cannot expose mock tickets even when the mock flag is enabled", async () => {
-  Object.assign(process.env, {
-    NODE_ENV: "production",
-    TICKET_USE_MOCKS: "true",
-  });
-  const fetchMock = respond(null, 404);
-  assert.deepEqual(await getTicket("demo-approved"), { state: "invalid" });
-  assert.equal(fetchMock.mock.callCount(), 1);
-});
-
-test("configuring an endpoint or explicitly disabling mocks uses the real adapter in development", async () => {
-  Object.assign(process.env, {
-    NODE_ENV: "development",
-    TICKET_USE_MOCKS: "true",
-  });
-  const fetchMock = respond(approved);
-  assert.equal((await getTicket("real-token")).state, "approved");
-  delete process.env.TICKET_API_URL;
-  process.env.TICKET_USE_MOCKS = "false";
-  assert.equal((await getTicket("real-token")).state, "approved");
-  assert.equal(fetchMock.mock.callCount(), 2);
+test("production never exposes demo tickets", async () => {
+  Object.assign(process.env, { NODE_ENV: "production", NEXT_PUBLIC_TICKET_USE_MOCKS: "true" });
+  respond(null, 404);
+  assert.deepEqual(await fetchTicket("demo-approved"), { state: "invalid" });
 });

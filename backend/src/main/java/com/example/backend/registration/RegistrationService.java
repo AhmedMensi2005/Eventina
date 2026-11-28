@@ -4,6 +4,8 @@ package com.example.backend.registration;
 import org.springframework.stereotype.Service;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -51,19 +53,24 @@ public class RegistrationService {
     }
 
     @Transactional
+    @PreAuthorize("isAuthenticated()")
     public EventRegistration register(Long eventId, Long userId) {
-
-        if (registrationRepository.existsByEventIdAndUserId(eventId, userId)) {
-            throw new IllegalStateException(
-                "You are already registered for this event."
-            );
-        }
 
         Event event = eventRepository.findById(eventId)
             .orElseThrow(() -> new IllegalArgumentException("Event not found."));
 
         User user = userRepository.findById(userId)
             .orElseThrow(() -> new IllegalArgumentException("User not found."));
+
+        var authentication = SecurityContextHolder.getContext().getAuthentication();
+        boolean staff = authentication.getAuthorities().stream().anyMatch(authority ->
+            authority.getAuthority().equals("ROLE_ORGANIZER") || authority.getAuthority().equals("ROLE_ADMIN"));
+        if (!staff && !user.getEmail().equalsIgnoreCase(authentication.getName())) {
+            throw new AccessDeniedException("You can only register your own account");
+        }
+        if (registrationRepository.existsByEventIdAndUserId(eventId, userId)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "You are already registered for this event.");
+        }
 
         EventRegistration registration = new EventRegistration();
         registration.setEvent(event);

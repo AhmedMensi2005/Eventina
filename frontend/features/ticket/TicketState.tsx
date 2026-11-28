@@ -1,7 +1,12 @@
 import { RetryTicketButton } from "./TicketActions";
+import Link from "next/link";
 import styles from "./Ticket.module.css";
 
 const messages = {
+  unauthenticated: {
+    title: "Sign in to view your ticket",
+    description: "Use the Eventina account you registered with. Your ticket will open after you sign in.",
+  },
   invalid: {
     title: "Ticket not found",
     description:
@@ -21,8 +26,10 @@ const messages = {
 
 export default function TicketState({
   state,
+  accessToken,
 }: {
   state: keyof typeof messages;
+  accessToken?: string;
 }) {
   const message = messages[state];
   return (
@@ -36,6 +43,12 @@ export default function TicketState({
         {message.description}
       </p>
       {state === "error" && <RetryTicketButton />}
+      {state === "unauthenticated" && accessToken && (
+        <Link className={styles.button} prefetch={false}
+          href={`/login?returnTo=${encodeURIComponent(`/ticket/${accessToken}`)}`}>
+          Sign in
+        </Link>
+      )}
     </section>
   );
 }

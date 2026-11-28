@@ -8,6 +8,11 @@ import java.util.Set;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 import com.example.backend.question.Question;
 import com.example.backend.question.QuestionRepository;
@@ -31,6 +36,7 @@ public class AnswerService {
     }
 
     @Transactional
+    @PreAuthorize("isAuthenticated()")
     public List<Answer> submitAnswers(
             Long registrationId,
             List<AnswerRequest> requests) {
@@ -40,14 +46,24 @@ public class AnswerService {
                 .orElseThrow(() ->
                     new IllegalArgumentException("Registration not found."));
 
+        var authentication = SecurityContextHolder.getContext().getAuthentication();
+        boolean staff = authentication.getAuthorities().stream().anyMatch(authority ->
+            authority.getAuthority().equals("ROLE_ORGANIZER") || authority.getAuthority().equals("ROLE_ADMIN"));
+        if (!staff && !registration.getUser().getEmail().equalsIgnoreCase(authentication.getName())) {
+            throw new AccessDeniedException("You can only submit answers for your own registration");
+        }
+        if (requests == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Answers are required");
+        }
+
         Set<Long> questionIds = new HashSet<>();
         List<Answer> answers = new ArrayList<>();
 
         for (AnswerRequest request : requests) {
 
-            if (request.getQuestionId() == null ||
+            if (request == null || request.getContent() == null || request.getQuestionId() == null ||
                 !questionIds.add(request.getQuestionId())) {
-                throw new IllegalArgumentException(
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "Invalid or duplicate question in submission.");
             }
 
@@ -55,6 +71,11 @@ public class AnswerService {
                 .findById(request.getQuestionId())
                 .orElseThrow(() ->
                     new IllegalArgumentException("Question not found."));
+
+            if (question.getType() == Question.QuestionType.EVENT_SPECIFIC &&
+                (question.getEvent() == null || !question.getEvent().getId().equals(registration.getEvent().getId()))) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Question does not belong to this event");
+            }
 
             // Check whether this registration already has an answer.
             Answer answer = answerRepository

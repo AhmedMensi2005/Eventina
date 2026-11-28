@@ -1,6 +1,7 @@
 import Image from "next/image";
 import type { Ticket } from "@/types/ticket";
 import { PrintTicketButton } from "./TicketActions";
+import { formatTicketDate } from "./ticket-date";
 import styles from "./Ticket.module.css";
 
 export default function TicketView({
@@ -12,21 +13,7 @@ export default function TicketView({
   qrImage: string;
   isMock: boolean;
 }) {
-  const eventDate = new Date(ticket.startsAt);
-  const timeZone = ticket.timeZone || "UTC";
-  const date = new Intl.DateTimeFormat("en-GB", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    timeZone,
-  }).format(eventDate);
-  const time = new Intl.DateTimeFormat("en-GB", {
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZoneName: "short",
-    timeZone,
-  }).format(eventDate);
+  const { date, time } = formatTicketDate(ticket);
 
   return (
     <>
@@ -73,7 +60,7 @@ export default function TicketView({
                 <time dateTime={ticket.startsAt}>
                   {date}
                   <br />
-                  <span className={styles.muted}>{time}</span>
+                  <span className={styles.muted}>{time}{!ticket.timeZone && " · Event local time"}</span>
                 </time>
               </dd>
             </div>

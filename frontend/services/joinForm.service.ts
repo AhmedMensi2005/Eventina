@@ -1,4 +1,9 @@
 
+import api from "./api";
+import { getCurrentUser } from "./auth.service ";
+
+const joinMocksEnabled = () => process.env.NEXT_PUBLIC_JOIN_USE_MOCKS !== "false";
+
 export interface JoinQuestion {
   id: number;
   content: string;
@@ -93,45 +98,63 @@ export const toJoinQuestionDraft = (
 
 export const getJoinForumByEvent = async (
   eventId: number
-): Promise<JoinForum> => ({
+): Promise<JoinForum> => joinMocksEnabled() ? ({
   id: eventId,
   title: "Registration form",
   event: { id: eventId },
-});
+}) : (await api.get<JoinForum>(`/join-forums/event/${eventId}`)).data;
 
 export const getQuestionsByEvent = async (
   eventId: number
 ): Promise<JoinQuestionDraft[]> =>
-  createDefaultQuestions(eventId);
+  joinMocksEnabled() ? createDefaultQuestions(eventId) :
+    (await api.get<JoinQuestion[]>(`/questions/event/${eventId}`)).data.map(toJoinQuestionDraft);
 
 export const createQuestion = async (
   content: string,
   type: JoinQuestion["type"],
   eventId: number
-): Promise<JoinQuestion> => ({
+): Promise<JoinQuestion> => joinMocksEnabled() ? ({
   id: -Date.now(),
   content,
   type,
   event: type === "EVENT_SPECIFIC" ? { id: eventId } : null,
-});
+}) : (await api.post<JoinQuestion>("/questions", {
+  content, type, event: type === "EVENT_SPECIFIC" ? { id: eventId } : null,
+})).data;
 
 export const updateQuestion = async (
   questionId: number,
   content: string,
   type: JoinQuestion["type"],
   eventId: number
-): Promise<JoinQuestion> => ({
+): Promise<JoinQuestion> => joinMocksEnabled() ? ({
   id: questionId,
   content,
   type,
   event: type === "EVENT_SPECIFIC" ? { id: eventId } : null,
-});
+}) : (await api.put<JoinQuestion>(`/questions/${questionId}`, {
+  content, type, event: type === "EVENT_SPECIFIC" ? { id: eventId } : null,
+})).data;
 
 export const deleteQuestion = async (
-  _questionId: number
-): Promise<void> => {};
+  questionId: number
+): Promise<void> => {
+  if (!joinMocksEnabled()) await api.delete(`/questions/${questionId}`);
+};
 
 export const submitRegistrationAnswers = async (
-  _registrationId: number,
-  _answers: AnswerSubmission[]
-): Promise<string> => "Demo submission successful";
+  registrationId: number,
+  answers: AnswerSubmission[]
+): Promise<string> => joinMocksEnabled() ? "Demo submission successful" :
+  (await api.post<string>(`/api/answers/registration/${registrationId}`, answers)).data;
+
+/** Use the authenticated participant and the ID returned by registration creation. */
+export async function submitEventRegistration(eventId: number, answers: AnswerSubmission[]): Promise<string> {
+  if (joinMocksEnabled()) return "Demo submission successful";
+  const user = await getCurrentUser();
+  const response = await api.post<{ id: number }>("/api/registrations", null, {
+    params: { eventId, userId: user.id },
+  });
+  return submitRegistrationAnswers(response.data.id, answers);
+}

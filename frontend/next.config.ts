@@ -3,6 +3,9 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
+  logging: {
+    incomingRequests: { ignore: [/^\/ticket\//, /^\/api\/(?:backend\/api\/)?tickets\//, /^\/login(?:\?|$)/] },
+  },
 
   async headers() {
     return [
@@ -25,6 +28,10 @@ const nextConfig: NextConfig = {
 
   async rewrites() {
     return [
+      {
+        source: "/api/backend/:path*",
+        destination: `${process.env.BACKEND_URL || "http://localhost:8080"}/:path*`,
+      },
       {
         source: "/api/:path*",
         destination: "http://localhost:8080/:path*",

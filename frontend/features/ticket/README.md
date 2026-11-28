@@ -1,92 +1,53 @@
-# Participant digital tickets
+﻿# Participant digital tickets
 
-The public App Router route `/ticket/[accessToken]` sits outside the authenticated
-admin layout. It uses the existing Eventina colors, spacing, radii, and local fonts.
-The Join Form and backend are unchanged.
+The `/ticket/[accessToken]` route uses Eventina's existing design and requires the participant's existing account. The browser reads the existing `access_token` JWT and requests `GET /api/tickets/{accessToken}`. A private link alone does not grant access. The owning participant, an organizer, or an administrator can retrieve a confirmed registration's ticket.
 
-## Development previews
+## Runtime configuration
 
-Run `npm ci` and `npm run dev` from the frontend directory, then open:
+Docker uses `NEXT_PUBLIC_API_URL=/api/backend` and `BACKEND_URL=http://backend:8080`. Next.js forwards `/api/backend/:path*` to the backend without dropping its `/api` prefix. Direct local development can use `NEXT_PUBLIC_API_URL=http://localhost:8080` instead. The backend CORS allowlist must include the frontend origin.
 
-- `/ticket/demo-approved`: approved sample, participant details, and scannable QR.
-- `/ticket/demo-invalid`: invalid/unapproved ticket.
-- `/ticket/demo-revoked`: revoked ticket, with no participant details or QR.
-- `/ticket/demo-error`: API error with a retry button.
+Acceptance email links use `FRONTEND_BASE_URL` and `TICKET_PAGE_PATH=/ticket`. Both backend CORS layers read `CORS_ALLOWED_ORIGINS`. Ticket mocks require explicit `NEXT_PUBLIC_TICKET_USE_MOCKS=true`, work only in development, and never run in production. They recognize `demo-approved`, `demo-invalid`, `demo-revoked`, and `demo-error`.
 
-Mocks default on **only in development**, when `TICKET_API_URL` is unset and
-`TICKET_USE_MOCKS` is not `false`. Unknown mock tokens are invalid. The approved
-sample is visibly marked as not valid for entry, including when printed.
-Loading appears while the server resolves the route and fetches the ticket;
-network throttling against a delayed API response makes it easy to inspect.
+The Join Form retains its local demo mode. Set `NEXT_PUBLIC_JOIN_USE_MOCKS=false` to load real questions and create the authenticated participant's registration before submitting answers. Docker sets this mode automatically. Real registrations use the ID returned by Spring Boot.
 
-## Spring Boot adapter contract (pending backend agreement)
+## API contract
 
-No ticket endpoint or agreed DTO exists in this repository yet. The isolated
-[adapter](../../services/ticket.service.ts) assumes the following contract. Confirm
-the path, status mapping, and DTO with the backend before enabling real tickets.
-
-Configure these **server-side runtime variables** in `frontend/.env.local` or the
-deployment environment (restart the dev server after changing them):
-
-```dotenv
-TICKET_API_URL=http://localhost:8080/tickets
-TICKET_USE_MOCKS=false
-```
-
-`TICKET_API_URL` is the complete ticket collection URL, including `/api` if required.
-For Docker, use the backend service hostname rather than `localhost`. Requests use
-`GET {TICKET_API_URL}/{encodedAccessToken}`, `Accept: application/json`, a ten-second
-timeout, and no session JWT. The access token itself authorizes this public link.
-Requests do not follow redirects. The default collection URL is
-`http://localhost:8080/tickets`; production always calls the API and never uses mocks.
-
-Expected approved response:
+The adapter reads the backend's nested DTO:
 
 ```json
 {
-  "status": "APPROVED",
-  "participantName": "Amira Ben Salem",
-  "eventTitle": "Eventina Creative Gathering",
-  "startsAt": "2027-06-19T09:30:00+01:00",
-  "timeZone": "Africa/Tunis",
-  "location": "Dar El Jeld, Tunis, Tunisia",
-  "qrToken": "opaque-backend-check-in-token"
+  "registrationStatus": "CONFIRMED",
+  "participant": { "firstName": "Amira", "lastName": "Example" },
+  "event": {
+    "title": "Community gathering",
+    "startsAt": "2027-01-15T09:30:00",
+    "location": "Tunis"
+  },
+  "qrToken": "separate-backend-qr-credential"
 }
 ```
 
-`startsAt` must include a time-zone offset or `Z`. Optional `timeZone` is an IANA
-event zone; if absent, the UI explicitly displays UTC. The QR encodes `qrToken`
-exactly, independently of the URL access token. It is generated locally using
-`qrcode`, with a four-module white quiet zone, black modules, and error correction.
-The token must be nonblank and at most 1,500 UTF-8 bytes.
+The application preserves its existing database status `CONFIRMED`; the ticket UI calls this approved. Backend `LocalDateTime` values have no offset and appear as event-local wall time. The adapter passes only display fields and the QR payload to the view, excluding email addresses, IDs, and the access credential.
 
-| Response                                                                 | UI                                       |
-| ------------------------------------------------------------------------ | ---------------------------------------- |
-| 200, `status: APPROVED`, complete valid fields                           | Accepted ticket with QR and print action |
-| 200, `status: REVOKED`, or HTTP 410                                      | Revoked ticket                           |
-| HTTP 400/401/404, or 200 with `PENDING`/`REJECTED`/`INVALID`             | Invalid/unapproved ticket                |
-| Other HTTP failures, timeout/network failure, malformed/unsupported data | API error with retry                     |
+| Result | UI |
+| --- | --- |
+| Confirmed DTO with complete valid details | Acceptance message, ticket, QR and print button |
+| Missing or expired JWT, or HTTP 401 | Sign-in prompt preserving the ticket destination |
+| HTTP 400, 403 or 404; pending registration | Ticket not found, without details or QR |
+| HTTP 410 or cancelled DTO | Revoked ticket |
+| Network failure, timeout, malformed data or other server error | Retry state |
 
-A 403 is treated as an API error until the backend explicitly agrees that it means
-revocation. Status-only responses need no participant data. Only approved tickets
-can display a QR. Revocation is authoritative at check-in: the scanner must validate
-the QR token with the backend, including for previously printed tickets.
+Login accepts only a relative `/ticket/<URL-safe-token>` return destination and otherwise preserves the existing admin destination. It cannot redirect to an arbitrary external URL.
 
 ## Privacy and printing
 
-Ticket retrieval is server-only and uses `fetch(..., { cache: "no-store" })`.
-`connection()` inside Suspense ensures request-time rendering with the existing
-Cache Components configuration. Scoped ticket response headers prohibit caching,
-referrer forwarding, and search indexing; ticket metadata also disables indexing.
-No tokens are stored in browser storage or logged by the feature. The QR is an
-inline PNG with image optimization disabled, so no third-party QR service or image
-cache receives the payload. The UI does not display either raw token.
+Retrieval sends `Authorization: Bearer <JWT>`, uses `cache: no-store`, rejects redirects and times out after ten seconds. Both API and page responses forbid caching. Page headers also prevent referrer forwarding and search indexing. Development request logging ignores ticket URLs. Errors never dump Axios request configurations or private ticket URLs.
 
-Print opens the browser print dialog. Print styles keep the ticket and QR together,
-use a white background for scanning, and hide buttons and extra page chrome. The
-development sample notice remains visible. On phones the ticket stacks vertically.
+Only approved results generate a QR code, locally in the browser. The QR encodes the backend `qrToken` exactly, independently of the access token. The inline PNG uses black modules, a white four-module quiet zone and error correction. No external QR service receives it. Raw credentials are not shown as text or newly stored in browser storage.
 
-## Checks
+The print button opens the browser print dialog. Print styles hide controls and extra chrome and keep the QR visible. A check-in verification endpoint is outside this implementation; decoding the QR alone does not validate admission or prevent reuse of a printed ticket.
+
+## Verification
 
 ```sh
 npm run test:ticket
@@ -95,6 +56,4 @@ npm run lint
 npm run build
 ```
 
-The ticket tests cover the API contract, encoded URL, no-store fetch, status
-mapping, malformed data, network/timeout failures, and production mock isolation.
-Manually check mobile layout, QR decoding, loading, retry, and print preview.
+The integration report records executed checks and the existing repository lint failures. Use the isolated PostgreSQL and Mailpit stack and its synthetic accounts for end-to-end testing; see [the integration report](../../../backend/docs/qr-ticket-integration-report.md).

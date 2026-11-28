@@ -40,7 +40,7 @@ Use the placeholders in [the root environment example](../.env.example). The bac
 | `SMTP_STARTTLS` | `true` | Enable and require STARTTLS |
 | `SMTP_SSL` | `false` | Enable implicit TLS, typically on port 465 |
 | `FRONTEND_BASE_URL` | `http://localhost:3000` | Public frontend origin, optionally including an application prefix |
-| `TICKET_PAGE_PATH` | `/tickets` | Frontend ticket page prefix, without a trailing slash |
+| `TICKET_PAGE_PATH` | `/ticket` | Frontend ticket page prefix, without a trailing slash |
 | `ACCEPTANCE_EMAIL_MAX_ATTEMPTS` | `5` | Maximum attempts before automatic retries stop |
 | `ACCEPTANCE_EMAIL_RETRY_DELAY` | `PT1M` | Initial retry delay, in ISO 8601 duration format |
 | `ACCEPTANCE_EMAIL_POLL_INTERVAL` | `PT30S` | Delay between worker batches |
@@ -48,7 +48,7 @@ Use the placeholders in [the root environment example](../.env.example). The bac
 
 For port 465, set `SMTP_SSL=true` and `SMTP_STARTTLS=false`. For port 587, keep the STARTTLS defaults. Network connection, read, and write timeouts are each five seconds.
 
-For example, `FRONTEND_BASE_URL=https://events.example.com` and `TICKET_PAGE_PATH=/tickets` produce `https://events.example.com/tickets/<encoded access token>`. This is a frontend route; the backend retrieval endpoint supplied by the ticket agent is `/api/tickets/{accessToken}` and requires authentication. The participant-facing route must exist in the frontend before enabling production emails. This change does not add or modify frontend pages.
+For example, `FRONTEND_BASE_URL=https://events.example.com` and `TICKET_PAGE_PATH=/ticket` produce `https://events.example.com/ticket/<encoded access token>`. This is a frontend route; the backend retrieval endpoint supplied by the ticket agent is `/api/tickets/{accessToken}` and requires authentication. The integrated participant page is `/ticket/[accessToken]` and uses the existing login flow. Use the isolated QA stack for local email testing; see [the integration report](docs/qr-ticket-integration-report.md).
 
 The HTML email includes the participant name, event title, start date and time, location, and a **View My Ticket** button. It also includes a plain-text alternative. All dynamic HTML values are escaped and the token is encoded as a URL path segment. Event time is the existing event `LocalDateTime`, without inventing a timezone conversion.
 

@@ -44,7 +44,7 @@ The JSON response has these fields:
 
 Event dates preserve the existing `LocalDateTime` convention and have no offset. `issuedAt` is a UTC instant. The frontend can encode `qrToken` as its QR payload. The QR token cannot retrieve a ticket through the access-token endpoint; no scanning or check-in endpoint is implemented here.
 
-Email code owns a configurable frontend base URL and ticket path, defaulting to `/tickets/{token}`, where `{token}` is the access token. That default is an integration contract; the frontend page does not exist yet. The frontend must authenticate before fetching `ticketPath`; possession of a token alone does not bypass the JWT requirement.
+Email code owns a configurable frontend base URL and ticket path, defaulting to `/ticket/{token}`, where `{token}` is the access token. The integrated frontend authenticates with the existing browser JWT before fetching `ticketPath`; possession of a token alone does not bypass the JWT requirement.
 
 ## Acceptance email handoff
 
@@ -64,7 +64,7 @@ TicketIssuedEvent(
 
 `participantName` joins the first and last names with a space; `eventDate` is the event start time. The record's `toString()` returns only `TicketIssuedEvent[ticketId=<id>]`. Consumers must not log event fields or tokens.
 
-The agreed email integration uses `@TransactionalEventListener(phase = TransactionPhase.BEFORE_COMMIT)` to call `AcceptanceEmailService.queueAcceptance(...)`. That method requires `Propagation.MANDATORY` and inserts a durable outbox row with `ticket_id` as its primary key in the existing transaction. A listener exception rolls back both approval and ticket issuance. The worker processes only committed rows, using a pessimistic row lock and `Propagation.REQUIRES_NEW` for each row, and retries delivery failures. Do not send email inside the listener. Repeated approval and a failed ticket save publish no new event. This branch includes the event contract and publisher only; the email branch implements the listener, outbox, and worker.
+The agreed email integration uses `@TransactionalEventListener(phase = TransactionPhase.BEFORE_COMMIT)` to call `AcceptanceEmailService.queueAcceptance(...)`. That method requires `Propagation.MANDATORY` and inserts a durable outbox row with `ticket_id` as its primary key in the existing transaction. A listener exception rolls back both approval and ticket issuance. The worker processes only committed rows, using a pessimistic row lock and `Propagation.REQUIRES_NEW` for each row, and retries delivery failures. Do not send email inside the listener. Repeated approval and a failed ticket save publish no new event. The integrated email service implements the listener, outbox, and worker.
 
 ## Persistence and lifecycle
 

@@ -14,12 +14,14 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 
 import com.example.backend.registration.EventRegistration;
 import com.example.backend.registration.EventRegistration.RegistrationStatus;
 import com.example.backend.registration.RegistrationRepository;
 
-@ExtendWith(MockitoExtension.class)
+@ExtendWith({MockitoExtension.class, OutputCaptureExtension.class})
 class TicketServiceTests {
 
     @Mock TicketRepository tickets;
@@ -29,7 +31,7 @@ class TicketServiceTests {
     @InjectMocks TicketService service;
 
     @Test
-    void failedTicketSaveDoesNotPublishEvent() {
+    void failedTicketSaveDoesNotPublishEvent(CapturedOutput output) {
         EventRegistration registration = new EventRegistration();
         registration.setId(7L);
         registration.setStatus(RegistrationStatus.CONFIRMED);
@@ -40,7 +42,12 @@ class TicketServiceTests {
             .thenThrow(new DataIntegrityViolationException("Simulated failed save"));
 
         assertThatThrownBy(() -> service.issueForConfirmedRegistration(7L))
-            .isInstanceOf(DataIntegrityViolationException.class);
+            .isInstanceOf(org.springframework.web.server.ResponseStatusException.class)
+            .hasMessageContaining("409")
+            .hasMessageNotContaining("Simulated failed save");
         verifyNoInteractions(publisher);
+        org.assertj.core.api.Assertions.assertThat(output.getAll())
+            .contains("Ticket persistence failed for registration id 7")
+            .doesNotContain("Simulated failed save");
     }
 }
