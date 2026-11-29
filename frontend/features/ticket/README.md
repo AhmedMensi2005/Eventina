@@ -33,11 +33,15 @@ The application preserves its existing database status `CONFIRMED`; the ticket U
 | --- | --- |
 | Confirmed DTO with complete valid details | Acceptance message, ticket, QR and print button |
 | Missing or expired JWT, or HTTP 401 | Sign-in prompt preserving the ticket destination |
-| HTTP 400, 403 or 404; pending registration | Ticket not found, without details or QR |
+| HTTP 400, 403 or 404; pending registration | Ticket not found, without details or QR; option to sign in with another account |
 | HTTP 410 or cancelled DTO | Revoked ticket |
 | Network failure, timeout, malformed data or other server error | Retry state |
 
 Login accepts only a relative `/ticket/<URL-safe-token>` return destination and otherwise preserves the existing admin destination. It cannot redirect to an arbitrary external URL.
+
+If an acceptance link shows **Ticket not found**, compare the email's recipient with the signed-in account. A different participant receives the same response as an invalid link to protect the ticket owner's privacy. Use **Sign in with another account** to sign in with the email recipient's account and return to the ticket. Login and signup requests omit any previous session token, so an expired session cannot reject otherwise valid credentials.
+
+The QA runner creates separate `participant-`, `failure-` and `race-` accounts. Each acceptance email belongs to its own recipient; the most recent email may belong to a different test account.
 
 ## Privacy and printing
 

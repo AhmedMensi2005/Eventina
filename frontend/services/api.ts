@@ -8,10 +8,15 @@ const api = axios.create({
   timeout: 10000,
 });
 
-// Attach JWT token to requests
+// Credential-based authentication must not inherit an old session.
 api.interceptors.request.use(
   (config) => {
-    if (typeof window !== "undefined") {
+    const endpoint = (config.url ?? "").split("?")[0];
+    const isPublicAuth = endpoint === "/api/auth/login" || endpoint === "/api/auth/register";
+
+    if (isPublicAuth) {
+      config.headers.delete("Authorization");
+    } else if (typeof window !== "undefined") {
       const token = localStorage.getItem("access_token");
 
       if (token) {

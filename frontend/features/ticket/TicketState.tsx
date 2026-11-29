@@ -10,7 +10,7 @@ const messages = {
   invalid: {
     title: "Ticket not found",
     description:
-      "This link is invalid or your registration has not been approved. Check the link in your acceptance email or contact the event organizer.",
+      "This link may be invalid, your registration may not be approved, or you may be signed in to a different account. Sign in using the account that received the acceptance email, or contact the event organizer.",
   },
   revoked: {
     title: "This ticket has been revoked",
@@ -43,10 +43,10 @@ export default function TicketState({
         {message.description}
       </p>
       {state === "error" && <RetryTicketButton />}
-      {state === "unauthenticated" && accessToken && (
+      {(state === "unauthenticated" || state === "invalid") && accessToken && (
         <Link className={styles.button} prefetch={false}
           href={`/login?returnTo=${encodeURIComponent(`/ticket/${accessToken}`)}`}>
-          Sign in
+          {state === "invalid" ? "Sign in with another account" : "Sign in"}
         </Link>
       )}
     </section>

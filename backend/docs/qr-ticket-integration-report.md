@@ -158,3 +158,43 @@ Organizer access is role-wide because the existing event model has no organizer 
 Registration creation and answer submission remain separate API requests. An answer failure can leave a pending registration; atomic rollback of both requests and recovery after a page reload are outside this integration.
 
 SMTP delivery is at least once across a process crash after SMTP accepts a message but before the database records `SENT`; ordinary repeats and concurrent workers are protected. Printed QR credentials require a future server-side admission check to enforce revocation and prevent reuse. The existing browser JWT storage strategy is preserved.
+
+## Acceptance-link follow-up: 29 November 2026
+
+Investigated a reported **Ticket not found** screen after opening an acceptance email. The current synthetic participant's ticket is confirmed and returns HTTP 200 for its owner. Tickets belonging to the separate race and SMTP-failure test accounts return HTTP 404 when requested by the main participant, as required by the ownership rule. The exact recipient selected in the reported screenshot was not confirmed, so an account mismatch is a verified explanation, not a confirmed diagnosis of that screenshot.
+
+Reproduced and fixed a separate sign-in bug: the shared Axios interceptor attached the previous session JWT to public login and signup requests. An expired JWT could cause Spring Security to reject valid credentials before the login controller ran. These two requests now omit authorization headers, including explicitly supplied stale headers; protected requests continue to use the existing session JWT. No dependency or backend authorization rule changed.
+
+The ticket error screen now explains the account requirement and offers **Sign in with another account**, preserving the validated ticket return path. Invalid links and other participants' tickets continue to reveal no owner details or QR.
+
+Follow-up files:
+
+| File | Change |
+| --- | --- |
+| [api.ts](../../frontend/services/api.ts) | Omit stale session authorization on credential-based authentication requests |
+| [TicketState.tsx](../../frontend/features/ticket/TicketState.tsx) | Explain possible account mismatch and provide sign-in recovery |
+| [api-auth.test.ts](../../frontend/tests/api-auth.test.ts) | Regression coverage for login, signup and protected request authentication |
+| [package.json](../../frontend/package.json) | Include the authentication regression tests in the ticket test command |
+| [Ticket frontend guide](../../frontend/features/ticket/README.md) | Document account recovery and separate QA email recipients |
+| This report | Record follow-up evidence and distinguish it from the original integration checks |
+
+Checks actually executed for this follow-up:
+
+| Check | Result |
+| --- | --- |
+| New authentication regression tests before the fix | Two failures reproduced the bug; protected-request test passed |
+| Complete frontend ticket test command after the fix | Passed: 30 tests, zero failures |
+| TypeScript check | Passed |
+| ESLint for the three changed TypeScript/TSX files | Passed |
+| Local production build | Passed; existing multiple-lockfile workspace-root warning remains |
+| QA Docker rebuild and production frontend startup | Passed; only the QA frontend container was recreated, PostgreSQL/Mailpit data retained |
+| Browser login with a deliberately stale stored token | First submission returned HTTP 200, sent no Authorization header, and returned to the approved ticket |
+| Browser owner ticket and QR decoding | Passed: correct participant/event details; decoded PNG matched backend `qrToken` and differed from the access credential |
+| Browser account switch | Passed: another participant saw no owner name or QR; recovery link returned the owner to the same approved ticket |
+| Invalid-link UI | Passed: generic error and recovery action, no QR |
+| API/page privacy | Passed: both responses used `no-store`; page retained `no-referrer` |
+| Git whitespace validation | Passed |
+
+Backend tests and the complete registration/SMTP outage journey were not rerun for these frontend-only edits. Their earlier results remain recorded above. Full repository lint was not rerun; its six existing errors and two warnings remain unresolved. Production SMTP and real participant email delivery remain untested. No push, protected-branch change, database deletion or Docker volume deletion was performed.
+
+To retest this issue, select an acceptance email in QA Mailpit and sign in on port 3100 using that exact recipient's account and the public QA-only password `TicketQA!2026`. If a different account is already signed in, use **Sign in with another account**. The `race-` and `failure-` messages belong to different accounts from the main `participant-` message.
