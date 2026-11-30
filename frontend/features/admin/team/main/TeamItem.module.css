@@ -1,0 +1,141 @@
+
+.row {
+  border-bottom: 1px solid var(--color-border);
+  transition: background-color 0.2s ease;
+}
+
+.row:last-child {
+  border-bottom: none;
+}
+
+.row:hover {
+  background-color: rgba(243, 232, 219, 0.35);
+}
+
+.row td {
+  padding: 15px 12px;
+  vertical-align: middle;
+}
+
+.memberCell {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 180px;
+}
+
+.memberCell strong {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.memberCell span {
+  font-size: 11px;
+  line-height: 15px;
+  color: var(--color-muted);
+}
+
+.roleCell,
+.eventsCell {
+  font-size: 11px;
+  color: var(--color-text);
+  white-space: nowrap;
+}
+
+.availabilityCell {
+  min-width: 150px;
+}
+
+.availabilityStatus {
+  display: block;
+  margin-bottom: 5px;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.availabilityDetails {
+  display: block;
+  font-size: 11px;
+  color: var(--color-muted);
+  white-space: nowrap;
+}
+
+.available {
+  color: var(--color-success);
+}
+
+.partial {
+  color: var(--color-warning);
+}
+
+.unavailable {
+  color: var(--color-danger);
+}
+
+.actionsCell {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 16px;
+  white-space: nowrap;
+}
+
+.editButton,
+.deleteButton {
+  border: none;
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.editButton {
+  padding: 8px 4px;
+  color: var(--color-highlight);
+  background: transparent;
+}
+
+.editButton:hover {
+  text-decoration: underline;
+}
+
+.deleteButton {
+  min-width: 92px;
+  padding: 9px 14px;
+  border-radius: var(--radius-control);
+  background-color: var(--color-danger);
+  color: white;
+  transition: opacity 0.2s ease;
+}
+
+.deleteButton:hover {
+  opacity: 0.85;
+}
+
+@media (max-width: 750px) {
+  .row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    padding: 14px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-control);
+    margin-bottom: 10px;
+  }
+
+  .row td {
+    padding: 4px;
+  }
+
+  .memberCell {
+    grid-column: 1 / -1;
+  }
+
+  .actionsCell {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+    border-top: 1px solid var(--color-border);
+    padding-top: 10px !important;
+  }
+}

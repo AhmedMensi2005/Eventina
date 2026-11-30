@@ -7,14 +7,9 @@ import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "users")
-public class User {
-
-    public enum UserRole {
-        ADMIN,
-        MANAGER,
-        ORGANIZER,
-        PARTICIPANT
-    }
+@Inheritance(strategy = InheritanceType.JOINED)
+@DiscriminatorColumn(name = "role", discriminatorType = DiscriminatorType.STRING)
+public abstract class User {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -33,15 +28,12 @@ public class User {
     @Column(nullable = false)
     private String password;
 
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 20)
-    private UserRole role;
-
     @Column(nullable = false)
     private boolean active = true;
 
     @Column(nullable = false)
     private boolean emailVerified = false;
+
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
@@ -60,7 +52,7 @@ public class User {
         this.updatedAt = LocalDateTime.now();
     }
 
-    // Getters and Setters
+    // Getters and setters
 
     public Long getId() {
         return id;
@@ -102,14 +94,6 @@ public class User {
         this.password = password;
     }
 
-    public UserRole getRole() {
-        return role;
-    }
-
-    public void setRole(UserRole role) {
-        this.role = role;
-    }
-
     public boolean isActive() {
         return active;
     }
@@ -130,15 +114,17 @@ public class User {
         return createdAt;
     }
 
-    public void setCreatedAt(LocalDateTime createdAt) {
-        this.createdAt = createdAt;
-    }
-
     public LocalDateTime getUpdatedAt() {
         return updatedAt;
     }
 
-    public void setUpdatedAt(LocalDateTime updatedAt) {
-        this.updatedAt = updatedAt;
+    @Transient
+    public String getRole() {
+        if (this instanceof Admin) return "ADMIN";
+        if (this instanceof Manager) return "MANAGER";
+        if (this instanceof Organizer) return "ORGANIZER";
+        if (this instanceof Participant) return "PARTICIPANT";
+
+        throw new IllegalStateException("Unknown user type");
     }
 }

@@ -4,12 +4,14 @@ package com.example.backend.registration;
 import java.time.LocalDateTime;
 
 import com.example.backend.event.Event;
+import com.example.backend.user.Participant;
 import com.example.backend.user.User;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -56,6 +58,10 @@ public class EventRegistration {
     @Column(name = "registered_at", nullable = false, updatable = false)
     private LocalDateTime registeredAt;
 
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "participant_id", nullable = false)
+    private Participant participant;
+
     public EventRegistration() {
     }
 
@@ -98,5 +104,13 @@ public class EventRegistration {
 
     public LocalDateTime getRegisteredAt() {
         return registeredAt;
+    }
+
+    public Participant getParticipant() {
+        return participant;
+    }
+
+    public void setParticipant(Participant participant) {
+        this.participant = participant;
     }
 }
