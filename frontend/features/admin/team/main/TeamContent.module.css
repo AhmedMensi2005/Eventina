@@ -1,6 +1,9 @@
-
 .membersSection {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
   overflow: hidden;
+  box-sizing: border-box;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-control);
   background-color: var(--color-surface);
@@ -8,14 +11,20 @@
 
 .tableWrapper {
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
   overflow-x: auto;
+  box-sizing: border-box;
 }
 
 .table {
   width: 100%;
+  max-width: 100%;
+  table-layout: fixed;
   border-collapse: collapse;
-  text-align: left;
 }
+
+/* Header */
 
 .table thead th {
   padding: 15px 12px;
@@ -27,11 +36,30 @@
   letter-spacing: 0.8px;
   text-transform: uppercase;
   white-space: nowrap;
+  text-align: center;
 }
 
-.table thead th:first-child {
+.table thead th:nth-child(1) {
+  width: 40%;
+  text-align: left;
   padding-left: 16px;
 }
+
+.table thead th:nth-child(2) {
+  width: 25%;
+}
+
+.table thead th:nth-child(3) {
+  width: 12%;
+}
+
+.table thead th:nth-child(4) {
+  width: 23%;
+  text-align: right;
+  padding-right: 16px;
+}
+
+/* Body */
 
 .table tbody td:first-child {
   padding-left: 16px;
@@ -41,9 +69,13 @@
   padding-right: 16px;
 }
 
+/* Actions heading */
+
 .actionsHeading {
   text-align: right;
 }
+
+/* Empty state */
 
 .emptyState {
   padding: 45px 20px;
@@ -64,8 +96,16 @@
   color: var(--color-muted);
 }
 
+/* Responsive */
+
 @media (max-width: 750px) {
+  .tableWrapper {
+    overflow-x: hidden;
+  }
+
   .table {
+    display: block;
+    width: 100%;
     min-width: 0;
   }
 
@@ -75,6 +115,8 @@
 
   .table tbody {
     display: block;
+    width: 100%;
     padding: 10px;
+    box-sizing: border-box;
   }
 }
