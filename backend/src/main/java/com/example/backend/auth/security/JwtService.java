@@ -37,7 +37,7 @@ public class JwtService {
                 .subject(user.getEmail())
                 .claim(
                     "roles",
-                    List.of("ROLE_" + user.getRole().name())
+                    List.of("ROLE_" + user.getRole())
                 )
                 .build();
 

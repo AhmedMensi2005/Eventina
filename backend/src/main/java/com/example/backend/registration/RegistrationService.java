@@ -12,6 +12,7 @@ import org.springframework.web.server.ResponseStatusException;
 import com.example.backend.event.Event;
 import com.example.backend.event.EventRepository;
 import com.example.backend.user.User;
+import com.example.backend.user.Participant;
 import com.example.backend.user.UserRepository;
 import com.example.backend.ticket.TicketResponse;
 import com.example.backend.ticket.TicketService;
@@ -71,10 +72,14 @@ public class RegistrationService {
         if (registrationRepository.existsByEventIdAndUserId(eventId, userId)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "You are already registered for this event.");
         }
+        if (!(user instanceof Participant participant)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Only participant accounts can register for events.");
+        }
 
         EventRegistration registration = new EventRegistration();
         registration.setEvent(event);
         registration.setUser(user);
+        registration.setParticipant(participant);
 
         return registrationRepository.save(registration);
     }

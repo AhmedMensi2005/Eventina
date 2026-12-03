@@ -1,20 +1,48 @@
+
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { getCurrentUser, type UserResponse } from "../../../services/auth.service ";
 import styles from "./AdminNavbar.module.css";
 
-
 const navigationItems = [
-  { label: "Accueil", href: "/admin" },
-  { label: "Événements", href: "/admin/events" },
-  { label: "Participants", href: "/admin/participants" },
-  { label: "Équipe", href: "/admin/team" },
-  { label: "Statistiques", href: "/admin/statistics" },
+  { label: "Dashboard", href: "/admin" },
+  { label: "Events", href: "/admin/events" },
+  { label: "Team", href: "/admin/team" },
+  { label: "Statistics", href: "/admin/statistics" },
 ];
-//use pathname fct traja3 l path li enti fih mich url bkolou
+
 export default function AdminNavbar() {
   const pathname = usePathname();
+  const router = useRouter();
+
+  const [user, setUser] = useState<UserResponse | null>(null);
+
+  useEffect(() => {
+    const fetchUser = async () => {
+      try {
+        const currentUser = await getCurrentUser();
+        setUser(currentUser);
+      } catch (error) {
+        console.error("Failed to fetch current user:", error);
+        localStorage.removeItem("access_token");
+        router.replace("/login");
+      }
+    };
+
+    fetchUser();
+  }, [router]);
+
+  const handleLogout = () => {
+    localStorage.removeItem("access_token");
+    router.replace("/login");
+  };
+
+  const initials = user
+    ? `${user.firstName?.[0] ?? ""}${user.lastName?.[0] ?? ""}`.toUpperCase()
+    : "";
 
   return (
     <header className={styles.header}>
@@ -29,7 +57,7 @@ export default function AdminNavbar() {
               pathname === item.href ||
               (item.href !== "/admin" &&
                 pathname.startsWith(item.href));
-                //isactive traja3 true si pathname = item.href ou si pathname starts with item.href sauf pour /admin
+
             return (
               <Link
                 key={item.href}
@@ -44,6 +72,31 @@ export default function AdminNavbar() {
             );
           })}
         </nav>
+
+        <div className={styles.userSection}>
+          {user ? (
+            <>
+              <div className={styles.avatar}>{initials}</div>
+
+              <div className={styles.userInfo}>
+                <span className={styles.userName}>
+                  {user.firstName} {user.lastName}
+                </span>
+                <span className={styles.userRole}>{user.role}</span>
+              </div>
+
+              <button
+                className={styles.logoutButton}
+                onClick={handleLogout}
+                type="button"
+              >
+                Logout
+              </button>
+            </>
+          ) : (
+            <span className={styles.loading}>Loading...</span>
+          )}
+        </div>
       </div>
     </header>
   );

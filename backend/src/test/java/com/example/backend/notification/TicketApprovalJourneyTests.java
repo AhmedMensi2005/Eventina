@@ -16,6 +16,8 @@ import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -31,6 +33,8 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import com.example.backend.answer.AnswerRepository;
+import com.example.backend.company.Company;
+import com.example.backend.company.CompanyRepository;
 import com.example.backend.event.*;
 import com.example.backend.question.*;
 import com.example.backend.registration.*;
@@ -52,13 +56,14 @@ class TicketApprovalJourneyTests {
     @Autowired AcceptanceEmailWorker worker;
     @Autowired EventRepository events;
     @Autowired UserRepository users;
+    @Autowired CompanyRepository companies;
     @Autowired QuestionRepository questions;
     @Autowired AnswerRepository answers;
     @Autowired PlatformTransactionManager transactionManager;
     @Autowired MockMvc mvc;
     @MockitoBean AcceptanceEmailSender sender;
     Event event;
-    User participant;
+    Participant participant;
     EventRegistration registration;
 
     @BeforeEach
@@ -66,16 +71,20 @@ class TicketApprovalJourneyTests {
         reset(sender);
         outbox.deleteAll(); answers.deleteAll(); tickets.deleteAll(); registrations.deleteAll();
         questions.deleteAll(); events.deleteAll(); users.deleteAll();
+        companies.deleteAll();
+        Company company = new Company();
+        company.setName("Journey test company");
+        companies.saveAndFlush(company);
         event = new Event();
+        event.setCompany(company);
         event.setTitle("QA event"); event.setDescription("Integration verification");
         event.setCategorie("Technology"); event.setLocation("Tunis"); event.setCapacity(100);
         event.setStartsAt(LocalDateTime.of(2027, 1, 15, 9, 30));
         event.setEndsAt(event.getStartsAt().plusHours(2));
         events.saveAndFlush(event);
-        participant = new User();
+        participant = new Participant();
         participant.setFirstName("Amira"); participant.setLastName("QA");
         participant.setEmail("participant@example.test"); participant.setPassword("unused-test-password");
-        participant.setRole(User.UserRole.PARTICIPANT);
         users.saveAndFlush(participant);
         registration = service.register(event.getId(), participant.getId());
     }
@@ -194,21 +203,57 @@ class TicketApprovalJourneyTests {
 
     @Test
     void ownerCanCreatePendingRegistrationThroughExistingApi() throws Exception {
-        User another = new User();
+        Participant another = new Participant();
         another.setFirstName("Another"); another.setLastName("Participant");
         another.setEmail("another@example.test"); another.setPassword("unused");
-        another.setRole(User.UserRole.PARTICIPANT); users.saveAndFlush(another);
+        users.saveAndFlush(another);
         mvc.perform(post("/api/registrations").param("eventId", event.getId().toString())
             .param("userId", another.getId().toString())
             .with(jwt().jwt(token -> token.subject(another.getEmail()))))
             .andExpect(status().isCreated()).andExpect(jsonPath("$.status").value("PENDING"))
-            .andExpect(jsonPath("$.user.password").doesNotExist());
+            .andExpect(jsonPath("$.id").isNumber())
+            .andExpect(jsonPath("$.registeredAt").isString())
+            .andExpect(jsonPath("$.event.id").value(event.getId()))
+            .andExpect(jsonPath("$.event.title").value(event.getTitle()))
+            .andExpect(jsonPath("$.event.companyId").value(event.getCompany().getId()))
+            .andExpect(jsonPath("$.event.company").doesNotExist())
+            .andExpect(jsonPath("$.user.id").value(another.getId()))
+            .andExpect(jsonPath("$.user.role").value("PARTICIPANT"))
+            .andExpect(jsonPath("$.user.password").doesNotExist())
+            .andExpect(jsonPath("$.participant.id").value(another.getId()))
+            .andExpect(jsonPath("$.participant.password").doesNotExist())
+            .andExpect(jsonPath("$.participant.registrations").doesNotExist());
         assertThat(registrations.count()).isEqualTo(2); assertThat(tickets.count()).isZero();
+        EventRegistration saved = registrations.findByEventIdAndUserId(event.getId(), another.getId()).orElseThrow();
+        assertThat(saved.getUser().getId()).isEqualTo(another.getId());
+        assertThat(saved.getParticipant().getId()).isEqualTo(another.getId());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"ADMIN", "MANAGER", "ORGANIZER"})
+    void staffAccountsCannotBeRegisteredAsParticipants(String role) throws Exception {
+        User staff = switch (role) {
+            case "ADMIN" -> new Admin();
+            case "MANAGER" -> new Manager();
+            case "ORGANIZER" -> new Organizer();
+            default -> throw new IllegalArgumentException("Unexpected test role: " + role);
+        };
+        staff.setFirstName("Staff"); staff.setLastName("Account");
+        staff.setEmail(role.toLowerCase(java.util.Locale.ROOT) + "@example.test");
+        staff.setPassword("unused");
+        users.saveAndFlush(staff);
+
+        mvc.perform(post("/api/registrations").param("eventId", event.getId().toString())
+            .param("userId", staff.getId().toString()))
+            .andExpect(status().isBadRequest());
+        assertThat(registrations.count()).isEqualTo(1);
+        assertThat(tickets.count()).isZero(); assertThat(outbox.count()).isZero();
     }
 
     @Test
     void answersCannotReferenceAnotherEventsQuestions() throws Exception {
         Event another = new Event();
+        another.setCompany(event.getCompany());
         another.setTitle("Other event"); another.setDescription("Other description");
         another.setCategorie("Technology"); another.setLocation("Tunis"); another.setCapacity(20);
         another.setStartsAt(event.getStartsAt()); another.setEndsAt(event.getEndsAt()); events.saveAndFlush(another);

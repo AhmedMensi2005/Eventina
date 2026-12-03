@@ -1,0 +1,219 @@
+.row {
+  width: 100%;
+  background-color: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+  transition: background-color 0.2s ease;
+}
+
+.row:last-child {
+  border-bottom: none;
+}
+
+.row:hover {
+  filter: brightness(0.98);
+}
+
+.row td {
+  padding: 16px 12px;
+  vertical-align: middle;
+  box-sizing: border-box;
+}
+
+/* Different item backgrounds */
+
+.managerRow {
+  background-color: var(--color-surface-alt);
+}
+
+.pendingRow {
+  background-color: #FBF2E3;
+}
+
+/* Member information */
+
+.memberCell {
+  width: 40%;
+  min-width: 0;
+}
+
+.memberInfo {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+}
+
+.memberInfo strong {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.email {
+  max-width: 100%;
+  font-size: 11px;
+  line-height: 15px;
+  color: var(--color-muted);
+  overflow-wrap: anywhere;
+}
+
+.role {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-highlight);
+}
+
+/* Status */
+
+.statusCell {
+  text-align: center;
+}
+
+.status,
+.pendingBadge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.active {
+  color: var(--color-success);
+}
+
+.inactive {
+  color: var(--color-danger);
+}
+
+.pendingBadge {
+  color: var(--color-warning);
+}
+
+/* Events */
+
+.eventsCell {
+  text-align: center;
+  font-size: 12px;
+  color: var(--color-text);
+  white-space: nowrap;
+}
+
+/* Actions */
+
+.actionsCell {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.iconButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 34px;
+  height: 34px;
+  margin-left: 8px;
+
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+
+  background-color: transparent;
+  color: var(--color-highlight);
+
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.iconButton:hover {
+  background-color: var(--color-surface-alt);
+  border-color: var(--color-border);
+}
+
+.iconButton:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.deactivateButton {
+  color: var(--color-danger);
+}
+
+.deactivateButton:hover {
+  background-color: rgba(179, 38, 30, 0.08);
+  border-color: rgba(179, 38, 30, 0.2);
+}
+
+.activateButton {
+  color: var(--color-success);
+}
+
+.activateButton:hover {
+  background-color: rgba(63, 125, 88, 0.08);
+  border-color: rgba(63, 125, 88, 0.2);
+}
+
+.deleteButton {
+  color: var(--color-danger);
+}
+
+.deleteButton:hover {
+  background: rgba(179, 38, 30, 0.08);
+}
+/* Mobile card layout */
+
+@media (max-width: 750px) {
+  .row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 12px;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 14px;
+    margin-bottom: 12px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-control);
+  }
+
+  .row td {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    padding: 4px;
+  }
+
+  .memberCell {
+    grid-column: 1 / -1;
+  }
+
+  .statusCell {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    text-align: left;
+  }
+
+  .eventsCell {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    text-align: right;
+  }
+
+  .actionsCell {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 16px;
+    padding-top: 12px !important;
+    border-top: 1px solid var(--color-border);
+    text-align: left;
+    white-space: normal;
+  }
+}

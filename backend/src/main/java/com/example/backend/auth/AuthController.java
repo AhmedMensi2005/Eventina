@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.*;
 import com.example.backend.auth.dto.AuthResponse;
 import com.example.backend.auth.dto.LoginRequest;
 import com.example.backend.auth.dto.RegisterRequest;
-import com.example.backend.user.dto.UserResponse;
+import com.example.backend.user.dto.AuthUserResponse;
 
 
 
@@ -31,12 +31,10 @@ public class AuthController {
 
     // REGISTER
     @PostMapping("/register")
-    public ResponseEntity<UserResponse> register(
+    public ResponseEntity<AuthUserResponse> register(
             @Valid @RequestBody RegisterRequest request
     ) {
-
-        UserResponse response = authService.register(request);
-
+        AuthUserResponse response = authService.register(request);
         return ResponseEntity
                 .status(HttpStatus.CREATED)
                 .body(response);
@@ -47,20 +45,16 @@ public class AuthController {
     public ResponseEntity<AuthResponse> login(
             @Valid @RequestBody LoginRequest request
     ) {
-
         AuthResponse response = authService.login(request);
-
         return ResponseEntity.ok(response);
     }
 
     // GET CURRENT USER
     @GetMapping("/me")
-    public ResponseEntity<UserResponse> getCurrentUser(
+    public ResponseEntity<AuthUserResponse> getCurrentUser(
             @AuthenticationPrincipal Jwt jwt
     ) {
-
-        UserResponse response = authService.getCurrentUser(jwt.getSubject());
-
+        AuthUserResponse response = authService.getCurrentUser(jwt.getSubject());
         return ResponseEntity.ok(response);
     }
 }

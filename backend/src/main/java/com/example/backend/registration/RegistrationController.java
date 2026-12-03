@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.example.backend.ticket.TicketResponse;
+import com.example.backend.registration.dto.RegistrationResponse;
 
 @RestController
 @RequestMapping("/api/registrations")
@@ -32,13 +33,13 @@ public class RegistrationController {
     }
 
     @PostMapping
-    public ResponseEntity<EventRegistration> register(
+    public ResponseEntity<RegistrationResponse> register(
             @RequestParam Long eventId,
             @RequestParam Long userId) {
 
         EventRegistration registration =
             registrationService.register(eventId, userId);
 
-        return ResponseEntity.status(HttpStatus.CREATED).body(registration);
+        return ResponseEntity.status(HttpStatus.CREATED).body(RegistrationResponse.from(registration));
     }
 }

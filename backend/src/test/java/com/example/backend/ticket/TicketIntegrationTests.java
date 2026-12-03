@@ -40,13 +40,15 @@ import org.springframework.transaction.event.TransactionalEventListener;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.example.backend.company.Company;
+import com.example.backend.company.CompanyRepository;
 import com.example.backend.event.Event;
 import com.example.backend.event.EventRepository;
 import com.example.backend.registration.EventRegistration;
 import com.example.backend.registration.EventRegistration.RegistrationStatus;
 import com.example.backend.registration.RegistrationRepository;
 import com.example.backend.registration.RegistrationService;
-import com.example.backend.user.User;
+import com.example.backend.user.Participant;
 import com.example.backend.user.UserRepository;
 
 @SpringBootTest
@@ -61,6 +63,7 @@ class TicketIntegrationTests {
     @Autowired RegistrationRepository registrations;
     @Autowired EventRepository events;
     @Autowired UserRepository users;
+    @Autowired CompanyRepository companies;
     @Autowired PlatformTransactionManager transactionManager;
     @Autowired MockMvc mvc;
     @Autowired CommitListener listener;
@@ -75,8 +78,13 @@ class TicketIntegrationTests {
         registrations.deleteAll();
         events.deleteAll();
         users.deleteAll();
+        companies.deleteAll();
 
+        Company company = new Company();
+        company.setName("Ticket test company");
+        companies.saveAndFlush(company);
         Event event = new Event();
+        event.setCompany(company);
         event.setTitle("Eventina meetup");
         event.setDescription("A community event");
         event.setCategorie("Technology");
@@ -86,17 +94,17 @@ class TicketIntegrationTests {
         event.setCapacity(100);
         events.saveAndFlush(event);
 
-        User user = new User();
+        Participant user = new Participant();
         user.setFirstName("Sam");
         user.setLastName("Example");
         user.setEmail("sam@example.com");
         user.setPassword("unused-test-password");
-        user.setRole(User.UserRole.PARTICIPANT);
         users.saveAndFlush(user);
 
         registration = new EventRegistration();
         registration.setEvent(event);
         registration.setUser(user);
+        registration.setParticipant(user);
         registrations.saveAndFlush(registration);
     }
 
@@ -314,16 +322,16 @@ class TicketIntegrationTests {
     @ValueSource(booleans = {true, false})
     void databaseRejectsDuplicateTokens(boolean duplicateAccess) {
         TicketResponse original = registrationService.approve(registration.getId());
-        User anotherUser = new User();
+        Participant anotherUser = new Participant();
         anotherUser.setFirstName("Another");
         anotherUser.setLastName("Participant");
         anotherUser.setEmail("another@example.com");
         anotherUser.setPassword("unused");
-        anotherUser.setRole(User.UserRole.PARTICIPANT);
         users.saveAndFlush(anotherUser);
         EventRegistration another = new EventRegistration();
         another.setEvent(registration.getEvent());
         another.setUser(anotherUser);
+        another.setParticipant(anotherUser);
         another.setStatus(RegistrationStatus.CONFIRMED);
         registrations.saveAndFlush(another);
 
