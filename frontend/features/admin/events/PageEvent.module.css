@@ -2,7 +2,6 @@
 .eventsPage {
   min-height: calc(100vh - 52px);
   padding: var(--space-3);
-
   background-color: var(--color-bg);
   color: var(--color-text);
 }
@@ -14,7 +13,6 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
-
   margin-bottom: var(--space-4);
 }
 
@@ -26,30 +24,34 @@
 
 .eyebrow {
   margin: 0;
-
   font-size: 11px;
   font-weight: 500;
   letter-spacing: 1px;
   text-transform: uppercase;
-
   color: var(--color-muted);
 }
 
 .pageTitle {
   margin: 0;
-
   font-family: var(--font-serif);
   font-size: 32px;
   font-weight: 400;
-
   color: var(--color-primary);
 }
 
 .pageDescription {
   margin: 0;
-
   font-size: 13px;
   color: var(--color-muted);
+}
+
+/* Barre des filtres */
+
+.eventsToolbar {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  margin-bottom: var(--space-3);
 }
 
 /* Section événements */
@@ -60,12 +62,10 @@
 
 .sectionLabel {
   margin: 0 0 var(--space-2);
-
   font-size: 11px;
   font-weight: 500;
   letter-spacing: 1px;
   text-transform: uppercase;
-
   color: var(--color-muted);
 }
 
@@ -81,7 +81,6 @@
 
 .loading {
   padding: var(--space-4);
-
   text-align: center;
   color: var(--color-muted);
   font-size: 13px;
@@ -94,12 +93,9 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
-
   margin-top: var(--space-4);
   padding-top: var(--space-2);
-
   border-top: var(--border-default);
-
   color: var(--color-muted);
   font-size: 11px;
 }
@@ -121,7 +117,6 @@
     align-items: flex-start;
     flex-direction: column;
     gap: var(--space-2);
-
     margin-bottom: var(--space-3);
   }
 

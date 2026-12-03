@@ -44,6 +44,9 @@ public class Event {
     @Column(nullable = false)
     private String location;
 
+    @Column(name = "image_url", columnDefinition = "TEXT")
+    private String imageUrl = "/images/event-cover.jpg";
+
     @Column(name = "starts_at", nullable = false)
     private LocalDateTime startsAt;
 
@@ -110,6 +113,14 @@ public class Event {
 
     public void setLocation(String location) {
         this.location = location;
+    }
+
+    public String getImageUrl() {
+        return imageUrl;
+    }
+
+    public void setImageUrl(String imageUrl) {
+        this.imageUrl = imageUrl;
     }
 
     public LocalDateTime getStartsAt() {

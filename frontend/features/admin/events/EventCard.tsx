@@ -53,7 +53,12 @@ export default function EventCard({ event }: EventCardProps) {
   return (
     <article className={styles.card}>
       {/* Image et informations superposées */}
-      <div className={styles.cover}>
+      <div
+        className={styles.cover}
+        style={{
+          backgroundImage: `linear-gradient(rgba(37, 21, 28, 0.2), rgba(37, 21, 28, 0.2)), url("${event.imageUrl || "/images/event-cover.jpg"}")`,
+        }}
+      >
         <div className={styles.coverOverlay}>
           <span className={styles.date}>
             {formattedDate}

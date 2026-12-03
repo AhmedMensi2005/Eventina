@@ -2,6 +2,8 @@
 "use client";
 
 import CreateEvent from "./CreateEvent";
+import type { Event } from "@/types/event";
+
 import styles from "./EventFilters.module.css";
 
 export type TabType =
@@ -32,8 +34,12 @@ type EventFiltersProps = {
 
   dateFilter: DateFilterType;
   setDateFilter: (value: DateFilterType) => void;
+  categoryFilter: string;
+  setCategoryFilter: (value: string) => void;
 
   counts: EventCounts;
+
+  onEventCreated: (event: Event) => void;
 };
 
 export default function EventFilters({
@@ -43,13 +49,14 @@ export default function EventFilters({
   setSearch,
   dateFilter,
   setDateFilter,
+  categoryFilter,
+  setCategoryFilter,
   counts,
+  onEventCreated,
 }: EventFiltersProps) {
   return (
     <section className={styles.toolbar}>
-
-      {/* ONGLETS */}
-
+      {/* ONGlets DE FILTRAGE */}
       <div className={styles.tabs}>
         <button
           type="button"
@@ -92,10 +99,8 @@ export default function EventFilters({
         </button>
       </div>
 
-      {/* RECHERCHE, DATE ET CRÉATION */}
-
+      {/* RECHERCHE, FILTRE PAR DATE ET CRÉATION */}
       <div className={styles.filters}>
-
         <input
           type="search"
           className={styles.searchInput}
@@ -121,10 +126,25 @@ export default function EventFilters({
           <option value="PAST">Passés</option>
         </select>
 
-        <CreateEvent />
+        <select
+          className={styles.categorySelect}
+          value={categoryFilter}
+          onChange={(event) => setCategoryFilter(event.target.value)}
+          aria-label="Filtrer par catégorie"
+        >
+          <option value="ALL">Toutes les catégories</option>
+          <option value="Technologie">Technologie</option>
+          <option value="Formation">Formation</option>
+          <option value="Business">Business</option>
+          <option value="Culture">Culture</option>
+          <option value="Sport">Sport</option>
+          <option value="Autre">Autre</option>
+        </select>
 
+        <CreateEvent
+          onEventCreated={onEventCreated}
+        />
       </div>
-
     </section>
   );
 }

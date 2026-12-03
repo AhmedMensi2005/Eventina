@@ -1,6 +1,7 @@
 package com.example.backend.event;
 
 import java.util.List;
+import java.util.Objects;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,6 +23,34 @@ public class EventService {
     }
 
     @Transactional(readOnly = true)
+    public List<Event> getAvailableEvents() {
+        return eventRepository.findAllByStatusAndPrivacyOrderByStartsAtAsc(
+                Event.EventStatus.PUBLISHED,
+                Event.Privacy.PUBLIC);
+    }
+
+    @Transactional(readOnly = true)
+    public Event getAvailableEventById(Long id) {
+        Event event = getEventById(id);
+        if (event.getStatus() != Event.EventStatus.PUBLISHED
+                || event.getPrivacy() != Event.Privacy.PUBLIC) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND, "Event not found");
+        }
+        return event;
+    }
+
+    @Transactional(readOnly = true)
+    public List<Event> searchEvents(EventSearchCriteria criteria) {
+        Objects.requireNonNull(criteria, "Search criteria must not be null");
+        if (criteria.dateFrom() != null && criteria.dateTo() != null
+                && criteria.dateFrom().isAfter(criteria.dateTo())) {
+            throw badRequest("dateFrom must be before or equal to dateTo");
+        }
+        return eventRepository.findAll(EventSpecifications.from(criteria));
+    }
+
+    @Transactional(readOnly = true)
     public Event getEventById(Long id) {
         return eventRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(
@@ -32,6 +61,9 @@ public class EventService {
         validateEvent(event);
         // Creation must never reuse an ID supplied by the client.
         event.setId(null);
+        if (event.getImageUrl() == null || event.getImageUrl().isBlank()) {
+            event.setImageUrl("/images/event-cover.jpg");
+        }
         return eventRepository.save(event);
     }
 
@@ -44,6 +76,9 @@ public class EventService {
         existingEvent.setObjectives(updatedEvent.getObjectives());
         existingEvent.setCategorie(updatedEvent.getCategorie());
         existingEvent.setLocation(updatedEvent.getLocation());
+        existingEvent.setImageUrl(updatedEvent.getImageUrl() == null || updatedEvent.getImageUrl().isBlank()
+                ? "/images/event-cover.jpg"
+                : updatedEvent.getImageUrl());
         existingEvent.setStartsAt(updatedEvent.getStartsAt());
         existingEvent.setEndsAt(updatedEvent.getEndsAt());
         existingEvent.setCapacity(updatedEvent.getCapacity());
