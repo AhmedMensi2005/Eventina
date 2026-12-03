@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import {
   getJoinForumByEvent,
   getQuestionsByEvent,
+  createRegistration,
   submitRegistrationAnswers,
   type JoinQuestionDraft,
   type JoinForum,
@@ -20,7 +21,6 @@ interface JoinFormProps {
 
 type AnswerValue = string | string[];
 
-const TEST_REGISTRATION_ID = 1; // Temporary: replace with the real registration ID later.
 
 export default function JoinForm({ eventId }: JoinFormProps) {
   const [forum, setForum] = useState<JoinForum | null>(null);
@@ -157,10 +157,8 @@ export default function JoinForm({ eventId }: JoinFormProps) {
         };
       });
 
-      await submitRegistrationAnswers(
-        TEST_REGISTRATION_ID,
-        answerList
-      );
+      const registration = await createRegistration(eventId);
+      await submitRegistrationAnswers(registration.id, answerList);
 
       setSuccess("Your answers have been submitted successfully!");
     } catch (err) {

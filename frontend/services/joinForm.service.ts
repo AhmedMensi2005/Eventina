@@ -1,3 +1,4 @@
+import api from "./api";
 
 export interface JoinQuestion {
   id: number;
@@ -38,47 +39,11 @@ export interface AnswerSubmission {
   content: string;
 }
 
-// Local demo data: no API or database required.
-const createDefaultQuestions = (eventId: number): JoinQuestionDraft[] => [
-  {
-    id: 1,
-    content: "What is your full name?",
-    type: "DEFAULT",
-    event: null,
-    inputType: "TEXT",
-    required: true,
-    placeholder: "Enter your full name",
-    helpText: "",
-    options: [],
-    order: 0,
-  },
-  {
-    id: 2,
-    content: "What is your email address?",
-    type: "DEFAULT",
-    event: null,
-    inputType: "EMAIL",
-    required: true,
-    placeholder: "Enter your email",
-    helpText: "",
-    options: [],
-    order: 1,
-  },
-  {
-    id: 3,
-    content: "Why would you like to attend this event?",
-    type: "EVENT_SPECIFIC",
-    event: { id: eventId },
-    inputType: "TEXTAREA",
-    required: true,
-    placeholder: "Tell us about your motivation...",
-    helpText: "",
-    options: [],
-    order: 2,
-  },
-];
+export interface RegistrationResponse {
+  id: number;
+}
 
-export const toJoinQuestionDraft = (
+const toJoinQuestionDraft = (
   question: JoinQuestion,
   order: number
 ): JoinQuestionDraft => ({
@@ -91,6 +56,17 @@ export const toJoinQuestionDraft = (
   order,
 });
 
+const toQuestionPayload = (
+  content: string,
+  type: JoinQuestion["type"],
+  eventId: number
+): Omit<JoinQuestion, "id"> => ({
+  content,
+  type,
+  event: type === "EVENT_SPECIFIC" ? { id: eventId } : null,
+});
+
+// The backend has no separate join-forum resource; the form is the event's questions.
 export const getJoinForumByEvent = async (
   eventId: number
 ): Promise<JoinForum> => ({
@@ -101,37 +77,58 @@ export const getJoinForumByEvent = async (
 
 export const getQuestionsByEvent = async (
   eventId: number
-): Promise<JoinQuestionDraft[]> =>
-  createDefaultQuestions(eventId);
+): Promise<JoinQuestionDraft[]> => {
+  const response = await api.get<JoinQuestion[]>(`/questions/event/${eventId}`);
+  return response.data.map(toJoinQuestionDraft);
+};
 
 export const createQuestion = async (
   content: string,
   type: JoinQuestion["type"],
   eventId: number
-): Promise<JoinQuestion> => ({
-  id: -Date.now(),
-  content,
-  type,
-  event: type === "EVENT_SPECIFIC" ? { id: eventId } : null,
-});
+): Promise<JoinQuestion> => {
+  const response = await api.post<JoinQuestion>(
+    "/questions",
+    toQuestionPayload(content, type, eventId)
+  );
+  return response.data;
+};
 
 export const updateQuestion = async (
   questionId: number,
   content: string,
   type: JoinQuestion["type"],
   eventId: number
-): Promise<JoinQuestion> => ({
-  id: questionId,
-  content,
-  type,
-  event: type === "EVENT_SPECIFIC" ? { id: eventId } : null,
-});
+): Promise<JoinQuestion> => {
+  const response = await api.put<JoinQuestion>(
+    `/questions/${questionId}`,
+    toQuestionPayload(content, type, eventId)
+  );
+  return response.data;
+};
 
-export const deleteQuestion = async (
-  _questionId: number
-): Promise<void> => {};
+export const deleteQuestion = async (questionId: number): Promise<void> => {
+  await api.delete(`/questions/${questionId}`);
+};
+
+export const createRegistration = async (
+  eventId: number
+): Promise<RegistrationResponse> => {
+  const response = await api.post<RegistrationResponse>(
+    "/api/registrations",
+    null,
+    { params: { eventId } }
+  );
+  return response.data;
+};
 
 export const submitRegistrationAnswers = async (
-  _registrationId: number,
-  _answers: AnswerSubmission[]
-): Promise<string> => "Demo submission successful";
+  registrationId: number,
+  answers: AnswerSubmission[]
+): Promise<string> => {
+  const response = await api.post<string>(
+    `/api/answers/registration/${registrationId}`,
+    answers
+  );
+  return response.data;
+};

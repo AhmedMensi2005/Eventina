@@ -1,51 +1,190 @@
-
 "use client";
 
-import { useMemo, useState } from "react";
+import axios from "axios";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useParams } from "next/navigation";
+
 import {
-  mockParticipants,
+  registrationStatusLabels,
   type Participant,
-  type ParticipantStatus,
+  type ParticipantAnswer,
+  type RegistrationStatus,
 } from "@/features/event_management/participants/participantsData";
+import {
+  approveRegistration,
+  declineRegistration,
+  getParticipantAnswers,
+  getParticipants,
+} from "@/services/participants.service";
 
 import styles from "./page.module.css";
 
+type StatusFilter = "ALL" | RegistrationStatus;
+
+function requestErrorMessage(error: unknown): string {
+  if (axios.isAxiosError(error)) {
+    if (error.code === "ECONNABORTED" || error.code === "ETIMEDOUT") {
+      return "The request timed out. Please try again.";
+    }
+
+    const responseData: unknown = error.response?.data;
+    const responseBody =
+      responseData && typeof responseData === "object"
+        ? (responseData as { detail?: unknown; message?: unknown })
+        : undefined;
+    const responseMessage = responseBody?.detail ?? responseBody?.message;
+    if (typeof responseMessage === "string" && responseMessage.trim()) {
+      return responseMessage;
+    }
+
+    if (!error.response) {
+      return "Unable to connect to the server. Please try again.";
+    }
+  }
+
+  return error instanceof Error
+    ? error.message
+    : "Unable to load participants. Please try again.";
+}
+
+function displayAnswer(content: string | string[]): string {
+  return Array.isArray(content) ? content.join(", ") : content;
+}
+
 export default function ParticipantsPage() {
-  const [participants, setParticipants] = useState(mockParticipants);
+  const params = useParams<{ id: string }>();
+  const eventId = Number(params.id);
+
+  const [participants, setParticipants] = useState<Participant[]>([]);
   const [selectedParticipant, setSelectedParticipant] =
     useState<Participant | null>(null);
+  const [answers, setAnswers] = useState<ParticipantAnswer[]>([]);
+  const [answersLoading, setAnswersLoading] = useState(false);
+  const [answersError, setAnswersError] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [actionError, setActionError] = useState("");
+  const [actionSuccess, setActionSuccess] = useState("");
+  const [processingRegistrationId, setProcessingRegistrationId] =
+    useState<number | null>(null);
   const [search, setSearch] = useState("");
-  const [filter, setFilter] = useState<"ALL" | ParticipantStatus>("ALL");
+  const [filter, setFilter] = useState<StatusFilter>("ALL");
+  const selectedRegistrationId = selectedParticipant?.registrationId;
+
+  const refreshParticipants = useCallback(async () => {
+    if (!Number.isSafeInteger(eventId) || eventId < 1) {
+      setParticipants([]);
+      setLoadError("This event URL does not contain a valid event ID.");
+      setLoading(false);
+      return;
+    }
+
+    setLoading(true);
+    setLoadError("");
+
+    try {
+      const loadedParticipants = await getParticipants(eventId);
+      setParticipants(loadedParticipants);
+      setSelectedParticipant((current) =>
+        current
+          ? loadedParticipants.find(
+              (participant) =>
+                participant.registrationId === current.registrationId
+            ) ?? null
+          : null
+      );
+    } catch (error) {
+      setLoadError(requestErrorMessage(error));
+    } finally {
+      setLoading(false);
+    }
+  }, [eventId]);
+
+  const handleRegistrationAction = async (
+    action: "approve" | "decline"
+  ) => {
+    if (!selectedParticipant) return;
+
+    const registrationId = selectedParticipant.registrationId;
+    setProcessingRegistrationId(registrationId);
+    setActionError("");
+    setActionSuccess("");
+
+    try {
+      if (action === "approve") {
+        await approveRegistration(registrationId);
+        setActionSuccess(
+          "Registration approved. A ticket was issued and its acceptance email was queued for delivery."
+        );
+      } else {
+        await declineRegistration(registrationId);
+        setActionSuccess("Registration declined.");
+      }
+
+      await refreshParticipants();
+    } catch (error) {
+      setActionError(requestErrorMessage(error));
+      await refreshParticipants();
+    } finally {
+      setProcessingRegistrationId(null);
+    }
+  };
+
+  useEffect(() => {
+    void refreshParticipants();
+  }, [refreshParticipants]);
+
+  useEffect(() => {
+    if (selectedRegistrationId === undefined) {
+      setAnswers([]);
+      setAnswersError("");
+      setAnswersLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+    setAnswers([]);
+    setAnswersError("");
+    setAnswersLoading(true);
+
+    getParticipantAnswers(selectedRegistrationId)
+      .then((loadedAnswers) => {
+        if (!cancelled) setAnswers(loadedAnswers);
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) setAnswersError(requestErrorMessage(error));
+      })
+      .finally(() => {
+        if (!cancelled) setAnswersLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedRegistrationId]);
+
+  useEffect(() => {
+    setActionError("");
+    setActionSuccess("");
+  }, [selectedRegistrationId]);
 
   const filteredParticipants = useMemo(() => {
+    const normalizedSearch = search.trim().toLowerCase();
+
     return participants.filter((participant) => {
-      const fullName =
-        `${participant.firstName} ${participant.lastName}`.toLowerCase();
-
+      const fullName = `${participant.firstName} ${participant.lastName}`
+        .trim()
+        .toLowerCase();
       const matchesSearch =
-        fullName.includes(search.toLowerCase()) ||
-        participant.email.toLowerCase().includes(search.toLowerCase());
-
-      const matchesFilter =
-        filter === "ALL" || participant.status === filter;
+        fullName.includes(normalizedSearch) ||
+        participant.email.toLowerCase().includes(normalizedSearch);
+      const matchesFilter = filter === "ALL" || participant.status === filter;
 
       return matchesSearch && matchesFilter;
     });
   }, [participants, search, filter]);
 
-  const updateStatus = (id: number, status: ParticipantStatus) => {
-    setParticipants((previous) =>
-      previous.map((participant) =>
-        participant.id === id ? { ...participant, status } : participant
-      )
-    );
-
-    setSelectedParticipant((previous) =>
-      previous?.id === id ? { ...previous, status } : previous
-    );
-  };
-
-  const countByStatus = (status: ParticipantStatus) =>
+  const countByStatus = (status: RegistrationStatus) =>
     participants.filter((participant) => participant.status === status).length;
 
   return (
@@ -58,7 +197,30 @@ export default function ParticipantsPage() {
             Review registration requests and manage your participants.
           </p>
         </div>
+
+        <button
+          type="button"
+          className={styles.viewButton}
+          onClick={() => void refreshParticipants()}
+          disabled={loading}
+        >
+          {loading ? "Refreshing…" : "Refresh"}
+        </button>
       </header>
+
+      {loadError && (
+        <div className={styles.error} role="alert">
+          <span>{loadError}</span>
+          <button
+            type="button"
+            className={styles.viewButton}
+            onClick={() => void refreshParticipants()}
+            disabled={loading}
+          >
+            Try again
+          </button>
+        </div>
+      )}
 
       <section className={styles.stats}>
         <article className={styles.statCard}>
@@ -73,12 +235,12 @@ export default function ParticipantsPage() {
 
         <article className={styles.statCard}>
           <span>Accepted</span>
-          <strong>{countByStatus("ACCEPTED")}</strong>
+          <strong>{countByStatus("CONFIRMED")}</strong>
         </article>
 
         <article className={styles.statCard}>
-          <span>Declined</span>
-          <strong>{countByStatus("DECLINED")}</strong>
+          <span>Cancelled</span>
+          <strong>{countByStatus("CANCELLED")}</strong>
         </article>
       </section>
 
@@ -89,20 +251,18 @@ export default function ParticipantsPage() {
             type="search"
             placeholder="Search by name or email..."
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(event) => setSearch(event.target.value)}
           />
 
           <select
             className={styles.filter}
             value={filter}
-            onChange={(e) =>
-              setFilter(e.target.value as "ALL" | ParticipantStatus)
-            }
+            onChange={(event) => setFilter(event.target.value as StatusFilter)}
           >
             <option value="ALL">All statuses</option>
             <option value="PENDING">Pending</option>
-            <option value="ACCEPTED">Accepted</option>
-            <option value="DECLINED">Declined</option>
+            <option value="CONFIRMED">Accepted</option>
+            <option value="CANCELLED">Cancelled</option>
           </select>
         </div>
 
@@ -119,40 +279,63 @@ export default function ParticipantsPage() {
             </thead>
 
             <tbody>
-              {filteredParticipants.map((participant) => (
-                <tr key={participant.id}>
-                  <td>
-                    <strong>
-                      {participant.firstName} {participant.lastName}
-                    </strong>
-                  </td>
-                  <td>{participant.email}</td>
-                  <td>{participant.registeredAt}</td>
-                  <td>
-                    <span
-                      className={`${styles.status} ${styles[participant.status.toLowerCase()]}`}
-                    >
-                      {participant.status}
-                    </span>
-                  </td>
-                  <td>
-                    <button
-                      className={styles.viewButton}
-                      onClick={() => setSelectedParticipant(participant)}
-                    >
-                      Review
-                    </button>
-                  </td>
-                </tr>
-              ))}
-
-              {filteredParticipants.length === 0 && (
+              {loading && (
                 <tr>
                   <td colSpan={5} className={styles.empty}>
-                    No participants found.
+                    Loading registrations…
                   </td>
                 </tr>
               )}
+
+              {!loading &&
+                !loadError &&
+                participants.length === 0 && (
+                  <tr>
+                    <td colSpan={5} className={styles.empty}>
+                      No registrations for this event yet.
+                    </td>
+                  </tr>
+                )}
+
+              {!loading &&
+                participants.length > 0 &&
+                filteredParticipants.map((participant) => (
+                  <tr key={participant.registrationId}>
+                    <td>
+                      <strong>
+                        {participant.firstName} {participant.lastName}
+                      </strong>
+                    </td>
+                    <td>{participant.email}</td>
+                    <td>{participant.registeredAt}</td>
+                    <td>
+                      <span
+                        className={`${styles.status} ${styles[participant.status.toLowerCase()]}`}
+                      >
+                        {registrationStatusLabels[participant.status]}
+                      </span>
+                    </td>
+                    <td>
+                      <button
+                        type="button"
+                        className={styles.viewButton}
+                        onClick={() => setSelectedParticipant(participant)}
+                      >
+                        Review
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+
+              {!loading &&
+                participants.length > 0 &&
+                filteredParticipants.length === 0 && (
+                  <tr>
+                    <td colSpan={5} className={styles.empty}>
+                      No registrations match your search and status filter.
+                    </td>
+                  </tr>
+                )}
             </tbody>
           </table>
         </div>
@@ -165,19 +348,19 @@ export default function ParticipantsPage() {
         >
           <aside
             className={styles.panel}
-            onClick={(e) => e.stopPropagation()}
+            onClick={(event) => event.stopPropagation()}
           >
             <div className={styles.panelHeader}>
               <div>
                 <p className={styles.eyebrow}>REGISTRATION DETAILS</p>
                 <h2>
-                  {selectedParticipant.firstName}{" "}
-                  {selectedParticipant.lastName}
+                  {selectedParticipant.firstName} {selectedParticipant.lastName}
                 </h2>
                 <p>{selectedParticipant.email}</p>
               </div>
 
               <button
+                type="button"
                 className={styles.closeButton}
                 onClick={() => setSelectedParticipant(null)}
                 aria-label="Close details"
@@ -194,41 +377,90 @@ export default function ParticipantsPage() {
 
               <div className={styles.detailRow}>
                 <span>Status</span>
-                <strong>{selectedParticipant.status}</strong>
+                <strong>
+                  {registrationStatusLabels[selectedParticipant.status]}
+                </strong>
               </div>
+
+              {actionError && (
+                <p className={styles.error} role="alert">
+                  {actionError}
+                </p>
+              )}
+              {actionSuccess && (
+                <p className={styles.success} role="status">
+                  {actionSuccess}
+                </p>
+              )}
 
               <h3>Submitted answers</h3>
 
-              {selectedParticipant.answers.map((answer) => (
-                <div className={styles.answer} key={answer.questionId}>
-                  <p>{answer.question}</p>
-                  <strong>
-                    {Array.isArray(answer.content)
-                      ? answer.content.join(", ")
-                      : answer.content}
-                  </strong>
+              {answersLoading && <p>Loading answers…</p>}
+
+              {answersError && (
+                <div className={styles.error} role="alert">
+                  <span>{answersError}</span>
+                  <button
+                    type="button"
+                    className={styles.viewButton}
+                    onClick={() => {
+                      const registrationId = selectedParticipant.registrationId;
+                      setAnswersError("");
+                      setAnswersLoading(true);
+                      getParticipantAnswers(registrationId)
+                        .then(setAnswers)
+                        .catch((error: unknown) =>
+                          setAnswersError(requestErrorMessage(error))
+                        )
+                        .finally(() => setAnswersLoading(false));
+                    }}
+                  >
+                    Try again
+                  </button>
                 </div>
-              ))}
+              )}
+
+              {!answersLoading && !answersError && answers.length === 0 && (
+                <p className={styles.emptyAnswers}>
+                  No answers have been submitted for this registration.
+                </p>
+              )}
+
+              {!answersLoading &&
+                !answersError &&
+                answers.map((answer) => (
+                  <div className={styles.answer} key={answer.questionId}>
+                    <p>{answer.question}</p>
+                    <strong>{displayAnswer(answer.content)}</strong>
+                  </div>
+                ))}
             </div>
 
             {selectedParticipant.status === "PENDING" && (
-              <div className={styles.panelActions}>
+              <div
+                className={styles.panelActions}
+                aria-busy={processingRegistrationId === selectedParticipant.registrationId}
+              >
                 <button
+                  type="button"
                   className={styles.declineButton}
-                  onClick={() =>
-                    updateStatus(selectedParticipant.id, "DECLINED")
-                  }
+                  onClick={() => void handleRegistrationAction("decline")}
+                  disabled={processingRegistrationId !== null}
                 >
-                  Decline
+                  {processingRegistrationId === selectedParticipant.registrationId
+                    ? "Processing…"
+                    : "Decline"}
                 </button>
 
                 <button
+                  type="button"
                   className={styles.acceptButton}
-                  onClick={() =>
-                    updateStatus(selectedParticipant.id, "ACCEPTED")
-                  }
+                  onClick={() => void handleRegistrationAction("approve")}
+                  disabled={processingRegistrationId !== null}
                 >
-                  Accept
+                  {processingRegistrationId === selectedParticipant.registrationId
+                    ? "Processing…"
+                    : "Accept"}
                 </button>
               </div>
             )}
