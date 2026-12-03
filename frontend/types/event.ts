@@ -15,6 +15,7 @@ export interface Event {
   objectives: string | null;
   categorie: string;
   location: string;
+  imageUrl: string;
   startsAt: string;
   endsAt: string;
   capacity: number;

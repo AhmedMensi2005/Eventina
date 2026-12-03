@@ -1,0 +1,10 @@
+.page { min-height: 100vh; padding: 40px 20px; background: var(--color-bg); color: var(--color-text); }
+.back { margin: 0 auto 24px; display: block; max-width: 760px; width: 100%; border: 0; background: none; color: var(--color-primary); cursor: pointer; text-align: left; font: inherit; font-size: 13px; }
+.article { max-width: 760px; margin: 0 auto; overflow: hidden; border: var(--border-default); border-radius: var(--radius-card); background: var(--color-surface); }
+.hero { min-height: 260px; padding: 32px; display: flex; flex-direction: column; justify-content: end; color: var(--color-surface); background: linear-gradient(135deg, rgba(84,37,54,.95), rgba(135,63,85,.82)), url("/images/event-cover.jpg") center / cover; }
+.hero span { font-size: 12px; text-transform: uppercase; letter-spacing: 1px; }
+.hero h1 { margin: 12px 0 0; font-family: var(--font-serif); font-size: clamp(36px, 7vw, 58px); font-weight: 400; line-height: 1; }
+.body { padding: 32px; font-size: 14px; line-height: 1.6; }
+.date { color: var(--color-primary); font-weight: 600; }
+.description { margin-top: 28px; color: var(--color-muted); white-space: pre-wrap; }
+.state { padding: 80px 20px; color: var(--color-muted); text-align: center; }

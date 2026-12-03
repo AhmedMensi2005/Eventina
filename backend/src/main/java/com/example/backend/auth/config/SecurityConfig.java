@@ -55,6 +55,12 @@ public class SecurityConfig {
                     "/api/auth/login"
                 ).permitAll()
 
+                .requestMatchers(
+                    HttpMethod.GET,
+                    "/api/events/available",
+                    "/api/events/available/**"
+                ).permitAll()
+
                 .requestMatchers("/error").permitAll()
 
                 .anyRequest().authenticated()
