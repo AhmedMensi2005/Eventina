@@ -9,6 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.example.backend.company.Company;
+import com.example.backend.schedule.ScheduleItemRepository;
 import com.example.backend.user.Admin;
 import com.example.backend.user.Manager;
 import com.example.backend.user.Organizer;
@@ -20,10 +21,18 @@ public class EventService {
 
     private final EventRepository eventRepository;
     private final UserRepository userRepository;
+    private final EventStaffAccess eventStaffAccess;
+    private final ScheduleItemRepository scheduleItemRepository;
 
-    public EventService(EventRepository eventRepository, UserRepository userRepository) {
+    public EventService(
+            EventRepository eventRepository,
+            UserRepository userRepository,
+            EventStaffAccess eventStaffAccess,
+            ScheduleItemRepository scheduleItemRepository) {
         this.eventRepository = eventRepository;
         this.userRepository = userRepository;
+        this.eventStaffAccess = eventStaffAccess;
+        this.scheduleItemRepository = scheduleItemRepository;
     }
 
     @Transactional(readOnly = true)
@@ -116,7 +125,9 @@ public class EventService {
     }
 
     public void deleteEvent(Long id) {
-        Event existingEvent = getEventById(id);
+        Event existingEvent = eventStaffAccess.requireStaff(id);
+        // Sessions point to the event, so they go first. Both deletes share this transaction.
+        scheduleItemRepository.deleteByEventId(id);
         eventRepository.delete(existingEvent);
     }
 

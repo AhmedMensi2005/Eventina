@@ -27,10 +27,10 @@ public class ScheduleItemService {
         this.eventStaffAccess = eventStaffAccess;
     }
 
-    // Check that the event exists, then return its activities in time order.
+    // Check that the user may read this event's schedule, then return it in time order.
     @Transactional(readOnly = true)
     public List<ScheduleItem> getSchedule(Long eventId) {
-        findEvent(eventId);
+        requireReadAccess(eventId);
         return scheduleItemRepository.findByEventIdOrderByStartsAtAsc(eventId);
     }
 
@@ -43,6 +43,7 @@ public class ScheduleItemService {
         if (itemId == null) {
             throw badRequest("Schedule item ID is required");
         }
+        requireReadAccess(eventId);
         return scheduleItemRepository.findByIdAndEventId(itemId, eventId)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "Schedule item not found"));
@@ -81,6 +82,15 @@ public class ScheduleItemService {
         eventStaffAccess.requireStaff(eventId);
         ScheduleItem item = getScheduleItem(eventId, itemId);
         scheduleItemRepository.delete(item);
+    }
+
+    // Published public events are open to every signed-in user; all others only to company staff.
+    private void requireReadAccess(Long eventId) {
+        Event event = findEvent(eventId);
+        if (event.getStatus() != Event.EventStatus.PUBLISHED
+                || event.getPrivacy() != Event.Privacy.PUBLIC) {
+            eventStaffAccess.requireStaff(eventId);
+        }
     }
 
     // Find the event or return a 404 error if it does not exist.

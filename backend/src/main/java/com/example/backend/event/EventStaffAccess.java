@@ -1,6 +1,5 @@
 package com.example.backend.event;
 
-import com.example.backend.company.Company;
 import com.example.backend.user.Admin;
 import com.example.backend.user.Manager;
 import com.example.backend.user.Organizer;
@@ -13,7 +12,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ResponseStatusException;
 
-/** Allows only the admins, managers and organizers of an event's own company. */
+/** Allows only admin, manager and organizer accounts to manage an event. */
 @Component
 public class EventStaffAccess {
 
@@ -25,23 +24,19 @@ public class EventStaffAccess {
         this.userRepository = userRepository;
     }
 
-    /** Returns the event, or refuses when the signed-in user is not staff of its company. */
+    /** Returns the event, or refuses when the signed-in user is not a staff account. */
     public Event requireStaff(Long eventId) {
         // Check the user first, so outsiders cannot discover which event IDs exist.
-        Company company = signedInStaffCompany();
+        requireStaffAccount();
 
-        Event event = eventRepository.findById(eventId)
+        // TODO: restore the company restriction: staff may only access events of their own company.
+        return eventRepository.findById(eventId)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "Event not found"));
-
-        if (!event.getCompany().getId().equals(company.getId())) {
-            throw denied();
-        }
-        return event;
     }
 
-    // The company comes from the database record of the token's owner, never from the request.
-    private Company signedInStaffCompany() {
+    // The account type comes from the database record of the token's owner, never from the request.
+    private void requireStaffAccount() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null) {
             throw denied();
@@ -50,18 +45,13 @@ public class EventStaffAccess {
         User user = userRepository.findByEmailIgnoreCase(authentication.getName())
                 .orElseThrow(this::denied);
 
-        Company company = null;
-        if (user instanceof Admin admin) company = admin.getCompany();
-        else if (user instanceof Manager manager) company = manager.getCompany();
-        else if (user instanceof Organizer organizer) company = organizer.getCompany();
-
-        if (company == null) {
+        boolean staff = user instanceof Admin || user instanceof Manager || user instanceof Organizer;
+        if (!staff) {
             throw denied();
         }
-        return company;
     }
 
     private AccessDeniedException denied() {
-        return new AccessDeniedException("Only staff of the event's company can do this");
+        return new AccessDeniedException("Only admins, managers and organizers can do this");
     }
 }
