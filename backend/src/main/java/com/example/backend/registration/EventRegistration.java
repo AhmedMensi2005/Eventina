@@ -58,6 +58,10 @@ public class EventRegistration {
     @Column(name = "registered_at", nullable = false, updatable = false)
     private LocalDateTime registeredAt;
 
+    // Tunisia local time of arrival, written by the check-in system. Null means not arrived.
+    @Column(name = "checked_in_at")
+    private LocalDateTime checkedInAt;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "participant_id", nullable = false)
     private Participant participant;
@@ -104,6 +108,14 @@ public class EventRegistration {
 
     public LocalDateTime getRegisteredAt() {
         return registeredAt;
+    }
+
+    public LocalDateTime getCheckedInAt() {
+        return checkedInAt;
+    }
+
+    public void setCheckedInAt(LocalDateTime checkedInAt) {
+        this.checkedInAt = checkedInAt;
     }
 
     public Participant getParticipant() {
