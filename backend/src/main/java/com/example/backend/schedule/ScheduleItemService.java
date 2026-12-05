@@ -2,6 +2,7 @@ package com.example.backend.schedule;
 
 import com.example.backend.event.Event;
 import com.example.backend.event.EventRepository;
+import com.example.backend.event.EventStaffAccess;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -14,13 +15,16 @@ public class ScheduleItemService {
 
     private final ScheduleItemRepository scheduleItemRepository;
     private final EventRepository eventRepository;
+    private final EventStaffAccess eventStaffAccess;
 
-    // Spring supplies the repositories used to access activities and events.
+    // Spring supplies the repositories and the access rule used by this service.
     public ScheduleItemService(
             ScheduleItemRepository scheduleItemRepository,
-            EventRepository eventRepository) {
+            EventRepository eventRepository,
+            EventStaffAccess eventStaffAccess) {
         this.scheduleItemRepository = scheduleItemRepository;
         this.eventRepository = eventRepository;
+        this.eventStaffAccess = eventStaffAccess;
     }
 
     // Check that the event exists, then return its activities in time order.
@@ -46,7 +50,7 @@ public class ScheduleItemService {
 
     // Validate and save a new activity linked to the selected event.
     public ScheduleItem createScheduleItem(Long eventId, ScheduleItem input) {
-        Event event = findEvent(eventId);
+        Event event = eventStaffAccess.requireStaff(eventId);
         validateItem(event, input, null);
 
         // Use the event from the URL and a new database-generated ID.
@@ -61,6 +65,7 @@ public class ScheduleItemService {
 
     // Validate changes and update an activity without changing its ID or event.
     public ScheduleItem updateScheduleItem(Long eventId, Long itemId, ScheduleItem input) {
+        eventStaffAccess.requireStaff(eventId);
         ScheduleItem existingItem = getScheduleItem(eventId, itemId);
         validateItem(existingItem.getEvent(), input, itemId);
 
@@ -73,6 +78,7 @@ public class ScheduleItemService {
 
     // Delete an activity after checking that it belongs to the selected event.
     public void deleteScheduleItem(Long eventId, Long itemId) {
+        eventStaffAccess.requireStaff(eventId);
         ScheduleItem item = getScheduleItem(eventId, itemId);
         scheduleItemRepository.delete(item);
     }
