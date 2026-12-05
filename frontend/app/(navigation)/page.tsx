@@ -19,11 +19,8 @@ export default function ParticipantEventsPage() {
   const [now, setNow] = useState<Date | null>(null);
 
   useEffect(() => {
-    setNow(new Date());
-  }, []);
-
-  useEffect(() => {
     let active = true;
+    const currentDate = new Date();
     eventService.getAvailableEvents()
       .then((data) => {
         if (active) setEvents(data);
@@ -32,7 +29,10 @@ export default function ParticipantEventsPage() {
         if (active) setError("Impossible de charger les événements pour le moment.");
       })
       .finally(() => {
-        if (active) setLoading(false);
+        if (active) {
+          setNow(currentDate);
+          setLoading(false);
+        }
       });
     return () => { active = false; };
   }, []);

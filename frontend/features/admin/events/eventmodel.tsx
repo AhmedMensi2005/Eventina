@@ -2,6 +2,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import type { ChangeEvent, FormEvent } from "react";
 
 import type { Event, EventStatus } from "@/types/event";
@@ -237,7 +238,7 @@ export default function EventModel({
             {step === 1 && <>
             <div className={styles.field}>
               <label htmlFor="title">
-                Titre de l'événement *
+                Titre de l&apos;événement *
               </label>
 
               <input
@@ -307,7 +308,7 @@ export default function EventModel({
               />
               {formData.imageUrl && (
                 <div className={styles.imagePreview}>
-                  <img src={formData.imageUrl} alt="Aperçu de la couverture" />
+                  <Image src={formData.imageUrl} alt="Aperçu de la couverture" fill sizes="(max-width: 640px) 90vw, 540px" unoptimized />
                   <span>Image sélectionnée</span>
                 </div>
               )}
@@ -482,7 +483,8 @@ export default function EventModel({
 
             {step === 1 && <button type="button" className={styles.cancelButton} onClick={handleClose} disabled={isSubmitting}>Annuler</button>}
 
-            {step < 3 ? <button type="button" className={styles.submitButton} onClick={goToNextStep} disabled={isSubmitting}>Continuer <span aria-hidden="true">→</span></button> : <button
+            {step < 3 ? <button key="continue" type="button" className={styles.submitButton} onClick={goToNextStep} disabled={isSubmitting}>Continuer <span aria-hidden="true">→</span></button> : <button
+              key="create"
               type="submit"
               className={styles.submitButton}
               disabled={isSubmitting}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import type {
   User,
   UpdateUserRequest,
@@ -28,12 +28,15 @@ export default function EditUserModal({
   const [changingStatus, setChangingStatus] = useState(false);
   const [error, setError] = useState("");
 
-  useEffect(() => {
+  const [previousMember, setPreviousMember] = useState(member);
+  // Reset only when the parent supplies a different member, not after an effect.
+  if (member !== previousMember) {
+    setPreviousMember(member);
     setFirstName(member.firstName);
     setLastName(member.lastName);
     setEmail(member.email);
     setError("");
-  }, [member]);
+  }
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -90,7 +93,7 @@ export default function EditUserModal({
         <div className={styles.header}>
           <div>
             <h2 id="edit-user-title">Edit team member</h2>
-            <p>Update this member's information.</p>
+            <p>Update this member&apos;s information.</p>
           </div>
 
           <button

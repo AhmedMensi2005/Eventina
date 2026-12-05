@@ -1,6 +1,8 @@
 
 package com.example.backend.registration;
 
+import java.util.List;
+
 import org.springframework.stereotype.Service;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -55,13 +57,21 @@ public class RegistrationService {
 
     @Transactional
     @PreAuthorize("isAuthenticated()")
+    public EventRegistration register(Long eventId, String userEmail) {
+        User user = userRepository.findByEmailIgnoreCase(userEmail)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found."));
+        return register(eventId, user.getId());
+    }
+
+    @Transactional
+    @PreAuthorize("isAuthenticated()")
     public EventRegistration register(Long eventId, Long userId) {
 
         Event event = eventRepository.findById(eventId)
-            .orElseThrow(() -> new IllegalArgumentException("Event not found."));
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Event not found."));
 
         User user = userRepository.findById(userId)
-            .orElseThrow(() -> new IllegalArgumentException("User not found."));
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found."));
 
         var authentication = SecurityContextHolder.getContext().getAuthentication();
         boolean staff = authentication.getAuthorities().stream().anyMatch(authority ->
@@ -81,6 +91,38 @@ public class RegistrationService {
         registration.setUser(user);
         registration.setParticipant(participant);
 
+        return registrationRepository.save(registration);
+    }
+
+    @Transactional(readOnly = true)
+    @PreAuthorize("isAuthenticated()")
+    public List<RegistrationResponse> getRegistrationsByEvent(Long eventId) {
+        if (!eventRepository.existsById(eventId)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Event not found.");
+        }
+
+        return registrationRepository.findByEventId(eventId).stream()
+            .map(registration -> new RegistrationResponse(
+                registration.getId(),
+                registration.getUser().getFirstName(),
+                registration.getUser().getLastName(),
+                registration.getUser().getEmail(),
+                registration.getStatus().name(),
+                registration.getRegisteredAt()))
+            .toList();
+    }
+
+    @Transactional
+    @PreAuthorize("hasAnyRole('ORGANIZER', 'ADMIN')")
+    public EventRegistration decline(Long registrationId) {
+        EventRegistration registration = registrationRepository.findByIdForUpdate(registrationId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Registration not found."));
+
+        if (registration.getStatus() != RegistrationStatus.PENDING) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Only pending registrations can be declined.");
+        }
+
+        registration.setStatus(RegistrationStatus.CANCELLED);
         return registrationRepository.save(registration);
     }
 }

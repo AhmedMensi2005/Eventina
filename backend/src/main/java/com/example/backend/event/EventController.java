@@ -27,18 +27,18 @@ public class EventController {
     }
 
     @GetMapping
-    public List<Event> getAllEvents() {
-        return eventService.getAllEvents();
+    public List<EventResponse> getAllEvents() {
+        return eventService.getAllEvents().stream().map(EventResponse::from).toList();
     }
 
     /** Events visible in the participant catalogue. */
     @GetMapping("/available")
-    public List<Event> getAvailableEvents() {
-        return eventService.getAvailableEvents();
+    public List<EventResponse> getAvailableEvents() {
+        return eventService.getAvailableEvents().stream().map(EventResponse::from).toList();
     }
 
     @GetMapping("/search")
-    public List<Event> searchEvents(
+    public List<EventResponse> searchEvents(
             @RequestParam(required = false) String search,
             @RequestParam(required = false) String category,
             @RequestParam(required = false) Event.EventStatus status,
@@ -49,34 +49,35 @@ public class EventController {
             @RequestParam(required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime endsBefore) {
         return eventService.searchEvents(
-                new EventSearchCriteria(search, category, status, dateFrom, dateTo, endsBefore));
+                new EventSearchCriteria(search, category, status, dateFrom, dateTo, endsBefore))
+                .stream().map(EventResponse::from).toList();
     }
 
     @GetMapping("/{id}")
-    public Event getEventById(@PathVariable("id") Long id) {
-        return eventService.getEventById(id);
+    public EventResponse getEventById(@PathVariable("id") Long id) {
+        return EventResponse.from(eventService.getEventById(id));
     }
 
     @GetMapping("/available/{id}")
-    public Event getAvailableEventById(@PathVariable("id") Long id) {
-        return eventService.getAvailableEventById(id);
+    public EventResponse getAvailableEventById(@PathVariable("id") Long id) {
+        return EventResponse.from(eventService.getAvailableEventById(id));
     }
 
     @PostMapping
-    public ResponseEntity<Event> createEvent(@RequestBody Event event) {
+    public ResponseEntity<EventResponse> createEvent(@RequestBody Event event) {
         Event createdEvent = eventService.createEvent(event);
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()
                 .path("/{id}")
                 .buildAndExpand(createdEvent.getId())
                 .toUri();
-        return ResponseEntity.created(location).body(createdEvent);
+        return ResponseEntity.created(location).body(EventResponse.from(createdEvent));
     }
 
     @PutMapping("/{id}")
-    public Event updateEvent(
+    public EventResponse updateEvent(
             @PathVariable("id") Long id,
             @RequestBody Event event) {
-        return eventService.updateEvent(id, event);
+        return EventResponse.from(eventService.updateEvent(id, event));
     }
 
     @DeleteMapping("/{id}")

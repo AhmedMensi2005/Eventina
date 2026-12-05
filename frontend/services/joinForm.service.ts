@@ -1,6 +1,5 @@
 
 import api from "./api";
-import { getCurrentUser } from "./auth.service ";
 
 const joinMocksEnabled = () => process.env.NEXT_PUBLIC_JOIN_USE_MOCKS !== "false";
 
@@ -41,6 +40,10 @@ export interface JoinForum {
 export interface AnswerSubmission {
   questionId: number;
   content: string;
+}
+
+export interface RegistrationResponse {
+  id: number;
 }
 
 // Local demo data: no API or database required.
@@ -96,13 +99,14 @@ export const toJoinQuestionDraft = (
   order,
 });
 
+// The backend represents the form as event questions, not a separate join-forum resource.
 export const getJoinForumByEvent = async (
   eventId: number
-): Promise<JoinForum> => joinMocksEnabled() ? ({
+): Promise<JoinForum> => ({
   id: eventId,
   title: "Registration form",
   event: { id: eventId },
-}) : (await api.get<JoinForum>(`/join-forums/event/${eventId}`)).data;
+});
 
 export const getQuestionsByEvent = async (
   eventId: number
@@ -149,12 +153,19 @@ export const submitRegistrationAnswers = async (
 ): Promise<string> => joinMocksEnabled() ? "Demo submission successful" :
   (await api.post<string>(`/api/answers/registration/${registrationId}`, answers)).data;
 
+export const createRegistration = async (
+  eventId: number
+): Promise<RegistrationResponse> => {
+  if (joinMocksEnabled()) return { id: -Date.now() };
+  const response = await api.post<RegistrationResponse>("/api/registrations", null, {
+    params: { eventId },
+  });
+  return response.data;
+};
+
 /** Use the authenticated participant and the ID returned by registration creation. */
 export async function submitEventRegistration(eventId: number, answers: AnswerSubmission[]): Promise<string> {
   if (joinMocksEnabled()) return "Demo submission successful";
-  const user = await getCurrentUser();
-  const response = await api.post<{ id: number }>("/api/registrations", null, {
-    params: { eventId, userId: user.id },
-  });
-  return submitRegistrationAnswers(response.data.id, answers);
+  const registration = await createRegistration(eventId);
+  return submitRegistrationAnswers(registration.id, answers);
 }

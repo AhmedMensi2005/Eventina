@@ -47,7 +47,7 @@ export default function Login() {
       const returnTo = new URLSearchParams(window.location.search).get("returnTo");
       // Only ticket paths can override the existing post-login destination.
       router.push(returnTo && /^\/ticket\/[A-Za-z0-9_-]{1,2048}$/.test(returnTo)
-        ? returnTo : "/admin");
+        ? returnTo : "/admin/events");
 
     } catch (err: unknown) {
       const response = isAxiosError(err) ? err.response : undefined;

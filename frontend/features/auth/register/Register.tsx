@@ -2,6 +2,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { isAxiosError } from "axios";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
@@ -84,17 +85,20 @@ export default function Register() {
       // Backend does not return a JWT here.
       router.push("/login");
 
-    } catch (err: any) {
-      const status = err.response?.status;
+    } catch (err: unknown) {
+      const response = isAxiosError<{ detail?: string; message?: string }>(err)
+        ? err.response
+        : undefined;
+      const status = response?.status;
       const message =
-        err.response?.data?.detail ||
-        err.response?.data?.message;
+        response?.data?.detail ||
+        response?.data?.message;
 
       if (status === 409) {
         setError("This email is already registered.");
       } else if (status === 400) {
         setError(message || "Please check your registration information.");
-      } else if (!err.response) {
+      } else if (!response) {
         setError("Unable to connect to the server. Please try again.");
       } else {
         setError(message || "Registration failed. Please try again.");

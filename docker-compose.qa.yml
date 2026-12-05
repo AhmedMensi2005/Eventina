@@ -25,7 +25,7 @@ services:
   backend:
     build: ./backend
     environment:
-      DB_URL: jdbc:postgresql://db:5432/eventina_qa
+      DB_URL: jdbc:postgresql://db:5432/${EVENTINA_QA_DATABASE:-eventina_qa}
       DB_USERNAME: eventina_qa
       DB_PASSWORD: local-qa-only
       # Public test-only signing key. This stack is bound to loopback.

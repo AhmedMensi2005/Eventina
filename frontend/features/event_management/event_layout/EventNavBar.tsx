@@ -21,9 +21,10 @@ const event = {
 
 const tabs = [
   { label: "Description", slug: "description" },
-  { label: "Context", slug: "context" },
+  { label: "Context", slug: "contexte" },
   { label: "Schedule", slug: "planning" },
   { label: "Join Form", slug: "join-form" },
+  { label: "Participants", slug: "participants" },
 ];
 
 export default function EventNavBar() {

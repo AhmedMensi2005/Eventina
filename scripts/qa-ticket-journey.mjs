@@ -3,7 +3,9 @@ import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-// This runner intentionally has no production URL/database override.
+// URLs are fixed to local QA. Alternate databases must still use the QA name prefix.
+const database = process.env.EVENTINA_QA_DATABASE || "eventina_qa";
+assert.match(database, /^eventina_qa(?:_[a-z0-9_]+)?$/, "Only local QA database names are allowed");
 const root = fileURLToPath(new URL("../", import.meta.url));
 const fixturePath = new URL("../backend/target/qa-ticket-fixture.json", import.meta.url);
 const api = "http://localhost:8180";
@@ -19,7 +21,7 @@ function compose(...args) {
   return result.stdout;
 }
 function sql(query) {
-  return compose("exec", "-T", "db", "psql", "-U", "eventina_qa", "-d", "eventina_qa", "-Atc", query).trim();
+  return compose("exec", "-T", "db", "psql", "-U", "eventina_qa", "-d", database, "-Atc", query).trim();
 }
 async function request(path, token, body, expected = 200) {
   const response = await fetch(api + path, {
@@ -50,6 +52,10 @@ async function inboxFor(email) {
 function save(fixture) { writeFileSync(fixturePath, JSON.stringify(fixture, null, 2)); }
 
 async function setup() {
+  await waitFor(async () => {
+    try { return (await fetch(api + "/api/events/available")).status; }
+    catch { return 0; }
+  }, status => status === 200, "QA backend readiness");
   const run = Date.now();
   const fixture = { run, password, accounts: {} };
   for (const role of ["participant", "organizer", "other", "rejected", "failure"]) {
@@ -59,7 +65,11 @@ async function setup() {
     }, 201);
     fixture.accounts[role] = { id: user.id, email };
   }
+  // Joined user inheritance requires a real organizer row and its company.
+  const companyId = Number(sql("INSERT INTO companies (name) VALUES ('Ticket QA " + run + "') RETURNING id").split("\n")[0]);
+  assert.ok(companyId > 0);
   sql("UPDATE users SET role='ORGANIZER' WHERE id=" + fixture.accounts.organizer.id);
+  sql("INSERT INTO organizers (id, company_id) VALUES (" + fixture.accounts.organizer.id + "," + companyId + ")");
   for (const account of Object.values(fixture.accounts)) {
     const login = await request("/api/auth/login", null, { email: account.email, password });
     account.jwt = login.accessToken;
@@ -70,16 +80,46 @@ async function setup() {
     categorie: "Technology", location: "Tunis QA Hall", startsAt: "2027-01-15T09:30:00",
     endsAt: "2027-01-15T12:00:00", capacity: 50, status: "PUBLISHED", privacy: "PUBLIC",
   }, 201);
-  await request("/join-forums", organizer, { title: "QA Registration Form", event: { id: fixture.event.id } }, 201);
+  assert.equal(fixture.event.companyId, companyId);
+  for (const path of ["/api/events", "/api/events/search", "/api/events/available"]) {
+    const listed = await request(path, organizer);
+    assert.ok(listed.some(event => event.id === fixture.event.id));
+    assert.equal(listed.find(event => event.id === fixture.event.id).company, undefined);
+  }
+  check("Event creation infers the staff company; event lists return valid finite JSON");
   fixture.questions = [];
   for (const content of ["Your full name", "Why would you like to attend?"]) {
     fixture.questions.push(await request("/questions", organizer,
       { content, type: "EVENT_SPECIFIC", event: { id: fixture.event.id } }, 201));
   }
+  const questions = await request("/questions/event/" + fixture.event.id, organizer);
+  assert.ok(fixture.questions.every(question => questions.some(item => item.id === question.id)));
+  check("Join questions load without serializing company or staff relationships");
   mkdirSync(new URL("../backend/target/", import.meta.url), { recursive: true });
   save(fixture);
   console.log(JSON.stringify({ eventId: fixture.event.id, participantEmail: fixture.accounts.participant.email,
     joinUrl: "http://localhost:3100/admin/events/" + fixture.event.id + "/join-form" }));
+}
+
+async function join() {
+  const fixture = JSON.parse(readFileSync(fixturePath, "utf8"));
+  const token = fixture.accounts.participant.jwt;
+  // Exercise the same-origin proxy and the same two requests as submitEventRegistration.
+  async function frontendRequest(path, body, expected) {
+    const response = await fetch("http://localhost:3100/api/backend" + path, {
+      method: "POST",
+      headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    assert.equal(response.status, expected, "Unexpected frontend proxy result for " + path);
+    return response;
+  }
+  const response = await frontendRequest("/api/registrations?eventId=" + fixture.event.id, null, 201);
+  const registration = await response.json();
+  assert.equal(registration.status, "PENDING");
+  await frontendRequest("/api/answers/registration/" + registration.id,
+    fixture.questions.map(question => ({ questionId: question.id, content: "Synthetic QA answer" })), 201);
+  check("Frontend proxy creates a pending registration and submits answers using its returned ID");
 }
 
 async function verify() {
@@ -187,9 +227,10 @@ async function race() {
 
 try {
   if (process.argv[2] === "setup") await setup();
+  else if (process.argv[2] === "join") await join();
   else if (process.argv[2] === "verify") await verify();
   else if (process.argv[2] === "race") await race();
-  else throw new Error("Use setup, verify or race; verify requires a submitted browser Join Form");
+  else throw new Error("Use setup, join, verify or race; verify requires a submitted Join Form (browser or join)");
 } catch (error) {
   // Avoid dumping requests, JWTs or ticket URLs when a QA assertion fails.
   console.error("QA failed: " + error.message.replace(/[A-Za-z0-9_-]{43,}/g, "[redacted]"));

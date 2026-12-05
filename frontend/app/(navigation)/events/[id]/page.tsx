@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { eventService } from "@/services/event.service";
 import type { Event } from "@/types/event";
 import styles from "./page.module.css";
 
-export default function ParticipantEventDetailsPage() {
+function ParticipantEventDetailsContent() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const [event, setEvent] = useState<Event | null>(null);
@@ -34,5 +34,13 @@ export default function ParticipantEventDetailsPage() {
         </div>
       </article>
     </main>
+  );
+}
+
+export default function ParticipantEventDetailsPage() {
+  return (
+    <Suspense fallback={<main className={styles.state}>Chargement...</main>}>
+      <ParticipantEventDetailsContent />
+    </Suspense>
   );
 }

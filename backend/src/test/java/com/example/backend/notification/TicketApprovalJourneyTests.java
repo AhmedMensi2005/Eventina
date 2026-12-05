@@ -251,6 +251,71 @@ class TicketApprovalJourneyTests {
     }
 
     @Test
+    void currentUserIncludesAccountStateUsedByFrontendRedirects() throws Exception {
+        mvc.perform(get("/api/auth/me")
+                .with(jwt().jwt(token -> token.subject(participant.getEmail()))))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.active").value(true))
+            .andExpect(jsonPath("$.emailVerified").value(false))
+            .andExpect(jsonPath("$.password").doesNotExist());
+    }
+
+    @Test
+    void ownerCanRegisterUsingOnlyAuthenticatedIdentity() throws Exception {
+        Participant another = new Participant();
+        another.setFirstName("New"); another.setLastName("Participant");
+        another.setEmail("jwt-participant@example.test"); another.setPassword("unused");
+        users.saveAndFlush(another);
+
+        mvc.perform(post("/api/registrations").param("eventId", event.getId().toString())
+            .with(jwt().jwt(token -> token.subject(another.getEmail()))
+                .authorities(new SimpleGrantedAuthority("ROLE_PARTICIPANT"))))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.status").value("PENDING"))
+            .andExpect(jsonPath("$.user.id").value(another.getId()))
+            .andExpect(jsonPath("$.participant.id").value(another.getId()))
+            .andExpect(jsonPath("$.user.password").doesNotExist());
+        assertThat(tickets.count()).isZero(); assertThat(outbox.count()).isZero();
+    }
+
+    @Test
+    void eventParticipantsUseTheFlatResponseExpectedByTheParticipantsPage() throws Exception {
+        mvc.perform(get("/api/registrations/event/{eventId}", event.getId()))
+            .andExpect(status().isOk())
+            .andExpect(header().string("Cache-Control", "no-store"))
+            .andExpect(jsonPath("$[0].id").value(registration.getId()))
+            .andExpect(jsonPath("$[0].firstName").value(participant.getFirstName()))
+            .andExpect(jsonPath("$[0].email").value(participant.getEmail()))
+            .andExpect(jsonPath("$[0].status").value("PENDING"))
+            .andExpect(jsonPath("$[0].password").doesNotExist());
+    }
+
+    @Test
+    void staffCanDeclinePendingRegistrationWithoutIssuingTicketOrLeakingPassword() throws Exception {
+        mvc.perform(post("/api/registrations/{id}/decline", registration.getId()))
+            .andExpect(status().isOk())
+            .andExpect(header().string("Cache-Control", "no-store"))
+            .andExpect(jsonPath("$.status").value("CANCELLED"))
+            .andExpect(jsonPath("$.user.password").doesNotExist())
+            .andExpect(jsonPath("$.participant.password").doesNotExist());
+        assertThat(registrations.findById(registration.getId()).orElseThrow().getStatus())
+            .isEqualTo(EventRegistration.RegistrationStatus.CANCELLED);
+        assertThat(tickets.count()).isZero(); assertThat(outbox.count()).isZero();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"approve", "decline"})
+    void participantsCannotMakeRegistrationDecisions(String decision) throws Exception {
+        mvc.perform(post("/api/registrations/{id}/{decision}", registration.getId(), decision)
+            .with(jwt().jwt(token -> token.subject(participant.getEmail()))
+                .authorities(new SimpleGrantedAuthority("ROLE_PARTICIPANT"))))
+            .andExpect(status().isForbidden());
+        assertThat(registrations.findById(registration.getId()).orElseThrow().getStatus())
+            .isEqualTo(EventRegistration.RegistrationStatus.PENDING);
+        assertThat(tickets.count()).isZero(); assertThat(outbox.count()).isZero();
+    }
+
+    @Test
     void answersCannotReferenceAnotherEventsQuestions() throws Exception {
         Event another = new Event();
         another.setCompany(event.getCompany());
