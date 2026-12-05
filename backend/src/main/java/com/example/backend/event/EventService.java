@@ -104,7 +104,7 @@ public class EventService {
     }
 
     public Event updateEvent(Long id, Event updatedEvent) {
-        Event existingEvent = getEventById(id);
+        Event existingEvent = eventStaffAccess.requireStaff(id);
         validateEvent(updatedEvent);
 
         existingEvent.setTitle(updatedEvent.getTitle());
