@@ -1,0 +1,6 @@
+.empty { margin: 0; color: var(--color-muted); font-size: 13px; }
+.list { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; margin: 0; padding: 0; list-style: none; }
+.item { display: flex; flex-direction: column; gap: var(--space-1); }
+.row { display: flex; justify-content: space-between; gap: var(--space-1); font-size: 13px; overflow-wrap: anywhere; }
+.track { display: block; height: var(--space-1); background: var(--color-surface-alt); border-radius: var(--radius-chip); overflow: hidden; }
+.bar { display: block; height: 100%; background: var(--color-primary); border-radius: 0 var(--radius-chip) var(--radius-chip) 0; }

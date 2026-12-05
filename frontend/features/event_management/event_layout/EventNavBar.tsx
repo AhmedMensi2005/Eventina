@@ -1,25 +1,14 @@
-
-
 "use client"; 
 
 import Link from "next/link"; 
+import { useEffect, useState } from "react";
+import { eventService } from "@/services/event.service";
+import type { Event } from "@/types/event";
 import { useParams, usePathname } from "next/navigation";
 import styles from "./EventNavBar.module.css"; 
 
-// Temporary event data 
-const event = {
-  title: "Autumn Community Gathering",
-  category: "COMMUNITY EVENT",
-  status: "Published",
-  date: "Tuesday, 17 November",
-  hours: "18:00 – 20:30",
-  location: "Main Hall",
-  participants: 85,
-  capacity: 120,
-};
-
-
 const tabs = [
+  { label: "Dashboard", slug: "dashboard" },
   { label: "Description", slug: "description" },
   { label: "Context", slug: "contexte" },
   { label: "Schedule", slug: "planning" },
@@ -36,6 +25,28 @@ export default function EventNavBar() {
 
   const basePath = `/admin/events/${params.id}`;
 
+  const [event, setEvent] = useState<Event | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    eventService
+      .getEventById(Number(params.id))
+      .then((data) => {
+        if (active) setEvent(data);
+      })
+      .catch(() => {
+        if (active) setEvent(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [params.id]);
+
+  const date = event
+    ? new Date(event.startsAt).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })
+    : "—";
+  const hours = event ? `${event.startsAt.slice(11, 16)} – ${event.endsAt.slice(11, 16)}` : "—";
+
   return (
     <header className={styles.header}>
 
@@ -46,41 +57,41 @@ export default function EventNavBar() {
 
    
       <div className={styles.eventInfo}>
-        <span className={styles.category}>{event.category}</span>
+        <span className={styles.category}>{event?.categorie}</span>
 
         <span className={styles.status}>
        
           <span className={styles.statusDot} />
-          {event.status}
+          {event?.status}
         </span>
       </div>
 
    
-      <h1 className={styles.title}>{event.title}</h1>
+      <h1 className={styles.title}>{event?.title ?? "Event"}</h1>
 
       
       <div className={styles.metadata}>
 
         <div className={styles.metadataItem}>
           <span className={styles.metadataLabel}>DATE</span>
-          <span className={styles.metadataValue}>{event.date}</span>
+          <span className={styles.metadataValue}>{date}</span>
         </div>
 
   
         <div className={styles.metadataItem}>
           <span className={styles.metadataLabel}>HOURS</span>
-          <span className={styles.metadataValue}>{event.hours}</span>
+          <span className={styles.metadataValue}>{hours}</span>
         </div>
 
         <div className={styles.metadataItem}>
           <span className={styles.metadataLabel}>LOCATION</span>
-          <span className={styles.metadataValue}>{event.location}</span>
+          <span className={styles.metadataValue}>{event?.location ?? "—"}</span>
         </div>
 
         <div className={styles.metadataItem}>
-          <span className={styles.metadataLabel}>PARTICIPANTS</span>
+          <span className={styles.metadataLabel}>CAPACITY</span>
           <span className={styles.metadataValue}>
-            {event.participants} / {event.capacity} registered
+            {event?.capacity ?? "—"} seats
           </span>
         </div>
       </div>
