@@ -7,14 +7,18 @@ type Props = {
   error?: string;
   type?: "text" | "email";
   autoFocus?: boolean;
+  className?: string;
+  // For a form that shows one message for all its fields: mark the field and point to that message.
+  invalid?: boolean;
+  describedBy?: string;
   onChange: (value: string) => void;
 };
 
-export default function CompanyField({ id, label, value, error, type = "text", autoFocus, onChange }: Props) {
+export default function CompanyField({ id, label, value, error, type = "text", autoFocus, className = "", invalid, describedBy, onChange }: Props) {
   const errorId = `${id}-error`;
 
   return (
-    <div className={styles.field}>
+    <div className={`${styles.field} ${className}`}>
       <label htmlFor={id}>{label}</label>
       <input
         id={id}
@@ -23,8 +27,8 @@ export default function CompanyField({ id, label, value, error, type = "text", a
         value={value}
         autoFocus={autoFocus}
         onChange={(event) => onChange(event.target.value)}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error ? errorId : undefined}
+        aria-invalid={error || invalid ? true : undefined}
+        aria-describedby={error ? errorId : invalid ? describedBy : undefined}
       />
       {error && <span id={errorId} className={styles.error} role="alert">{error}</span>}
     </div>

@@ -2,7 +2,7 @@ import type { CompanyDetails } from "./companyProfile.types";
 
 // Same rules and messages as the backend.
 const MAX_LENGTH = 255;
-const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+export const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 export type CompanyFormErrors = Partial<CompanyDetails>;
 
