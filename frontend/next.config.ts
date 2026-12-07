@@ -3,6 +3,13 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
+
+  // Docker Desktop on Windows does not always forward filesystem events from
+  // bind-mounted folders (and OneDrive can delay them). Polling keeps the dev
+  // server responsive to code changes without rebuilding the container.
+  watchOptions: {
+    pollIntervalMs: 1000,
+  },
   logging: {
     incomingRequests: { ignore: [/^\/ticket\//, /^\/api\/(?:backend\/api\/)?tickets\//, /^\/login(?:\?|$)/] },
   },

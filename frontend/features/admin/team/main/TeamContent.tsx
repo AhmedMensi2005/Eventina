@@ -4,12 +4,14 @@ import styles from "./TeamContent.module.css";
 interface TeamContentProps {
   members: TeamMember[];
   onEdit: (member: TeamMember) => void;
+  onAddEvent: (member: TeamMember) => void;
   onDelete: (member: TeamMember) => void;
 }
 
 export default function TeamContent({
   members,
   onEdit,
+  onAddEvent,
   onDelete,
 }: TeamContentProps) {
   return (
@@ -37,6 +39,7 @@ export default function TeamContent({
                   key={member.id}
                   member={member}
                   onEdit={onEdit}
+                  onAddEvent={onAddEvent}
                   onDelete={onDelete}
                 />
               ))}

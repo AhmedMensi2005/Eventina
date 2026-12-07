@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Invitation | Eventina</title></head>
+<body style="margin:0;padding:0;background-color:#FAF3EB;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;color:#25151C;">
+  <div style="display:none;max-height:0;overflow:hidden;">You're invited to join {{companyName}} on Eventina.</div>
+  <table role="presentation" style="width:100%;border-collapse:collapse;background-color:#FAF3EB;">
+    <tr><td align="center" style="padding:40px 16px;">
+      <table role="presentation" style="width:100%;max-width:600px;border-collapse:collapse;background-color:#FFFDF9;border:1px solid #E4D6C6;border-radius:12px;overflow:hidden;">
+        <tr><td style="padding:28px 32px;background-color:#542536;color:#FAF3EB;font-family:Georgia,'Times New Roman',serif;font-size:26px;letter-spacing:1px;">Eventina</td></tr>
+        <tr><td style="height:4px;background-color:#D5AF86;font-size:0;line-height:0;">&nbsp;</td></tr>
+        <tr><td style="padding:32px;">
+          <p style="margin:0 0 12px;color:#873F55;font-size:12px;font-weight:bold;letter-spacing:1.5px;text-transform:uppercase;">Invitation</p>
+          <h1 style="margin:0 0 24px;font-family:Georgia,'Times New Roman',serif;font-size:30px;font-weight:400;line-height:1.25;color:#542536;">You're invited to join {{companyName}}.</h1>
+          <p style="font-size:16px;line-height:1.6;color:#25151C;">Hello,</p>
+          <p style="font-size:16px;line-height:1.6;color:#25151C;"><strong>{{inviterName}}</strong> invited you to join <strong>{{companyName}}</strong> on Eventina as <strong>{{roleLabel}}</strong>.</p>
+          <table role="presentation" style="width:100%;border-collapse:collapse;background-color:#F3E8DB;border-radius:8px;margin:24px 0;">
+            <tr><td style="padding:18px 20px 6px;color:#6B5560;font-size:12px;letter-spacing:1px;text-transform:uppercase;">Company</td></tr>
+            <tr><td style="padding:0 20px 14px;font-weight:bold;color:#25151C;">{{companyName}}</td></tr>
+            <tr><td style="padding:0 20px 6px;color:#6B5560;font-size:12px;letter-spacing:1px;text-transform:uppercase;">Role</td></tr>
+            <tr><td style="padding:0 20px 14px;color:#25151C;">{{roleLabel}}</td></tr>
+            <tr><td style="padding:0 20px 6px;color:#6B5560;font-size:12px;letter-spacing:1px;text-transform:uppercase;">Invited by</td></tr>
+            <tr><td style="padding:0 20px 14px;color:#25151C;">{{inviterName}}</td></tr>
+            <tr><td style="padding:0 20px 6px;color:#6B5560;font-size:12px;letter-spacing:1px;text-transform:uppercase;">Expires</td></tr>
+            <tr><td style="padding:0 20px 20px;color:#25151C;">{{expiresAt}}</td></tr>
+          </table>
+          <table role="presentation" style="border-collapse:collapse;margin:24px 0;"><tr><td style="border-radius:8px;background-color:#542536;">
+            <a href="{{invitationUrl}}" style="display:inline-block;padding:15px 30px;color:#FAF3EB;text-decoration:none;font-weight:bold;font-size:16px;">Create your account</a>
+          </td></tr></table>
+          <p style="font-size:13px;line-height:1.6;color:#6B5560;">If the button doesn't work, copy this link into your browser:<br><a href="{{invitationUrl}}" style="color:#873F55;word-break:break-all;">{{invitationUrl}}</a></p>
+          <p style="font-size:14px;line-height:1.6;color:#6B5560;">This link expires on {{expiresAt}}.</p>
+          <p style="font-size:14px;line-height:1.6;color:#6B5560;">If you were not expecting this invitation, you can ignore this email.</p>
+          <p style="margin-top:28px;font-size:15px;line-height:1.6;color:#25151C;">See you soon,<br><strong>The Eventina Team</strong></p>
+        </td></tr>
+        <tr><td style="padding:20px 32px;border-top:1px solid #E4D6C6;color:#6B5560;font-size:12px;line-height:1.6;">You received this email because someone invited you to join their team on Eventina.</td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>

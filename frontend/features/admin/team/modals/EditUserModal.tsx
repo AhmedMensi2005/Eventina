@@ -1,14 +1,30 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { isAxiosError } from "axios";
 import type {
   User,
+  UserRole,
   UpdateUserRequest,
 } from "@/services/user.service";
 import styles from "./EditUserModal.module.css";
 
+function requestErrorMessage(error: unknown, fallback: string): string {
+  if (isAxiosError<{ detail?: unknown; message?: unknown }>(error)) {
+    const responseMessage =
+      error.response?.data?.detail ?? error.response?.data?.message;
+
+    if (typeof responseMessage === "string" && responseMessage.trim()) {
+      return responseMessage;
+    }
+  }
+
+  return error instanceof Error ? error.message : fallback;
+}
+
 interface EditUserModalProps {
   member: User;
+  canChangeRole: boolean;
   onClose: () => void;
   onSave: (data: UpdateUserRequest) => Promise<void>;
   onToggleActive: (active: boolean) => Promise<void>;
@@ -16,6 +32,7 @@ interface EditUserModalProps {
 
 export default function EditUserModal({
   member,
+  canChangeRole,
   onClose,
   onSave,
   onToggleActive,
@@ -23,6 +40,7 @@ export default function EditUserModal({
   const [firstName, setFirstName] = useState(member.firstName);
   const [lastName, setLastName] = useState(member.lastName);
   const [email, setEmail] = useState(member.email);
+  const [role, setRole] = useState<UserRole>(member.role);
 
   const [saving, setSaving] = useState(false);
   const [changingStatus, setChangingStatus] = useState(false);
@@ -35,6 +53,7 @@ export default function EditUserModal({
     setFirstName(member.firstName);
     setLastName(member.lastName);
     setEmail(member.email);
+    setRole(member.role);
     setError("");
   }
 
@@ -54,11 +73,10 @@ export default function EditUserModal({
         firstName: firstName.trim(),
         lastName: lastName.trim(),
         email: email.trim(),
+        ...(canChangeRole ? { role } : {}),
       });
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Unable to update member."
-      );
+      setError(requestErrorMessage(err, "Unable to update member."));
     } finally {
       setSaving(false);
     }
@@ -72,9 +90,7 @@ export default function EditUserModal({
       await onToggleActive(!member.active);
     } catch (err) {
       setError(
-        err instanceof Error
-          ? err.message
-          : "Unable to update member status."
+        requestErrorMessage(err, "Unable to update member status.")
       );
     } finally {
       setChangingStatus(false);
@@ -144,6 +160,31 @@ export default function EditUserModal({
                 required
               />
             </div>
+
+            {canChangeRole && (
+              <div className={styles.field}>
+                <label htmlFor="role">Role</label>
+                <select
+                  id="role"
+                  value={role}
+                  onChange={(event) =>
+                    setRole(event.target.value as UserRole)
+                  }
+                  disabled={saving || changingStatus}
+                >
+                  <option value="ADMIN">Admin</option>
+                  <option value="MANAGER">Manager</option>
+                  <option value="ORGANIZER">Organizer</option>
+                </select>
+
+                {role !== member.role && (
+                  <p className={styles.fieldHint}>
+                    Changing the role releases the events currently assigned
+                    to this member.
+                  </p>
+                )}
+              </div>
+            )}
 
             <div className={styles.statusSection}>
               <div className={styles.statusInfo}>
