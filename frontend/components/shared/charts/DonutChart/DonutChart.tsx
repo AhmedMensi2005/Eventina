@@ -8,9 +8,10 @@ type Props = {
   ariaLabel: string;
   centerValue: string;
   centerLabel: string;
+  swatchBorder?: boolean;
 };
 
-export default function DonutChart({ segments, ariaLabel, centerValue, centerLabel }: Props) {
+export default function DonutChart({ segments, ariaLabel, centerValue, centerLabel, swatchBorder = false }: Props) {
   return (
     <div className={styles.donut}>
       <div
@@ -24,7 +25,7 @@ export default function DonutChart({ segments, ariaLabel, centerValue, centerLab
           <span className={styles.centerLabel}>{centerLabel}</span>
         </div>
       </div>
-      <ul className={styles.legend}>
+      <ul className={styles.legend} data-swatch-border={swatchBorder || undefined}>
         {segments.map((segment) => (
           <li key={segment.id} className={styles.item}>
             <span className={styles.swatch} style={{ background: segment.color }} aria-hidden="true" />

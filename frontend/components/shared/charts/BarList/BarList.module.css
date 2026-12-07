@@ -7,3 +7,10 @@
 .track { flex: 1; min-width: 0; height: 22px; background: var(--color-surface-alt); border-radius: var(--radius-chip); overflow: hidden; }
 .bar { display: block; height: 100%; background: var(--color-primary); border-radius: var(--radius-chip); }
 .value { flex: 0 0 64px; }
+
+/* Thin bars with short labels on the left. */
+.wrapper[data-compact] .row { gap: 12px; }
+.wrapper[data-compact] .label { flex-basis: 80px; text-align: left; }
+.wrapper[data-compact] .track { height: 12px; border-radius: var(--radius-pill); }
+.wrapper[data-compact] .bar { border-radius: var(--radius-pill); }
+.wrapper[data-compact] .value { flex-basis: 24px; }

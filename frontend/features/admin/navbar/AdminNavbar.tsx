@@ -11,7 +11,6 @@ const navigationItems = [
   { label: "Dashboard", href: "/admin" },
   { label: "Events", href: "/admin/events" },
   { label: "Team", href: "/admin/team" },
-  { label: "Statistics", href: "/admin/statistics" },
 ];
 
 export default function AdminNavbar() {

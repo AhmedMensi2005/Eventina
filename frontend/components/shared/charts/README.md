@@ -1,6 +1,6 @@
 # Shared chart components
 
-`LineChart`, `BarList`, `DonutChart` and `KpiCard` only draw what they receive. They
+`LineChart`, `BarList`, `DonutChart`, `GroupedBarChart`, `ColumnChart` and `KpiCard` only draw what they receive. They
 make no API calls and contain no wording of their own: pass every text through props,
 already formatted (dates included). Put your section title, filters and card around
 the charts.
@@ -26,10 +26,12 @@ Horizontal bars: label, bar, value.
 |---|---|---|---|
 | `items` | `{ id: string; label: string; value: number }[]` | yes | One bar each; `id` must be unique |
 | `ariaLabel` | `string` | yes | What the list shows |
-| `emptyMessage` | `string` | yes | Shown when `items` is empty |
+| `emptyMessage` | `string` | yes | Shown when `items` is empty; `""` shows nothing |
 | `max` | `number` | no | Value of a full bar; default: the largest value |
 | `minRows` | `number` | no | Pads the list with empty "—" rows up to this number |
 | `formatValue` | `(value: number) => string` | no | How to write a value |
+| `color` | `string` | no | CSS colour of the bars; default: the primary colour |
+| `compact` | `boolean` | no | Thin bars with short labels on the left |
 
 ## DonutChart
 
@@ -41,6 +43,28 @@ A ring with a total in the middle and a legend underneath.
 | `ariaLabel` | `string` | yes | Read instead of the ring |
 | `centerValue` | `string` | yes | Large text in the middle |
 | `centerLabel` | `string` | yes | Small text under it |
+| `swatchBorder` | `boolean` | no | Border around the legend squares, for very light colours |
+
+## GroupedBarChart
+
+Two vertical bars side by side for each group, with a legend and a caption above.
+
+| Prop | Type | Required | Meaning |
+|---|---|---|---|
+| `groups` | `{ id, label, caption, values: [number, number] }[]` | yes | One group each; `caption` is written above the bars |
+| `series` | `[{ label, color }, { label, color }]` | yes | Name and colour of the two bars |
+| `ariaLabel` | `string` | yes | What the chart shows |
+| `labelHeading` | `string` | yes | Column title of the screen reader table |
+| `minGroups` | `number` | no | Pads the chart with empty "—" groups up to this number |
+
+## ColumnChart
+
+One vertical column per item. The largest is darker; no numbers are written when all are 0.
+
+| Prop | Type | Required | Meaning |
+|---|---|---|---|
+| `items` | `{ id: string; label: string; value: number }[]` | yes | One column each |
+| `ariaLabel` | `string` | yes | What the chart shows |
 
 ## KpiCard (`../KpiCard/KpiCard`)
 

@@ -7,3 +7,5 @@
 .item { display: flex; align-items: center; gap: 10px; font-size: 13px; }
 .swatch { width: 12px; height: 12px; border-radius: 3px; }
 .label { flex: 1; }
+/* Keeps very light colours visible in the legend. */
+.legend[data-swatch-border] .swatch { border: var(--border-default); }
