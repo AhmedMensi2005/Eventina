@@ -1,18 +1,20 @@
 
-export type EventStatus =
-  | "DRAFT"
-  | "PUBLISHED"
-  | "CANCELLED";
+export type EventStatus = "DRAFT" | "PUBLISHED" | "CANCELLED";
+export type EventPrivacy = "PUBLIC" | "PRIVATE";
 
-export type EventPrivacy =
-  | "PUBLIC"
-  | "PRIVATE";
+export interface EventObjective {
+  id?: number;
+  title: string;
+  description: string;
+  position?: number;
+}
 
 export interface Event {
   id: number;
   title: string;
   description: string;
-  objectives: string | null;
+  whyMeet: string | null;
+  objectives: EventObjective[];
   categorie: string;
   location: string;
   imageUrl: string;

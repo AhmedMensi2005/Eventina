@@ -1,0 +1,15 @@
+/* Only what differs from the company profile page, whose styles are reused. */
+/* The element name makes these rules win over the reused class, whatever the load order. */
+.page { width: 100%; max-width: 1100px; margin: 0 auto; }
+span.avatar { font-size: 48px; }
+span.rolePill { background: var(--color-primary); color: var(--color-surface); }
+.activeDot { width: 7px; height: 7px; background: var(--color-primary); border-radius: 50%; }
+
+div.nameField { flex: 1 1 220px; }
+div.emailField { flex: 2 1 320px; }
+div.nameField input[aria-invalid], div.emailField input[aria-invalid] { border-color: var(--color-highlight); }
+.error { margin: 0; color: var(--color-highlight); font-size: 13px; font-weight: 600; }
+
+section.activity { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+.summary { display: flex; align-items: center; gap: 20px; min-width: 0; }
+.link { color: var(--color-highlight); font-size: 13px; }

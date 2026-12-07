@@ -5,13 +5,15 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { getCurrentUser, type UserResponse } from "../../../services/auth.service ";
+import { onCurrentUserChanged } from "../../auth/currentUserEvents";
+import { initials } from "../company/companyProfileData";
 import styles from "./AdminNavbar.module.css";
 
 const navigationItems = [
   { label: "Dashboard", href: "/admin" },
   { label: "Events", href: "/admin/events" },
   { label: "Team", href: "/admin/team" },
-  { label: "Statistics", href: "/admin/statistics" },
+  { label: "Company", href: "/admin/company" },
 ];
 
 export default function AdminNavbar() {
@@ -35,14 +37,18 @@ export default function AdminNavbar() {
     fetchUser();
   }, [router]);
 
+  // The profile page announces a saved change, so the name updates without reloading.
+  useEffect(
+    () => onCurrentUserChanged((changes) => setUser((current) => current && { ...current, ...changes })),
+    [],
+  );
+
   const handleLogout = () => {
     localStorage.removeItem("access_token");
     router.replace("/login");
   };
 
-  const initials = user
-    ? `${user.firstName?.[0] ?? ""}${user.lastName?.[0] ?? ""}`.toUpperCase()
-    : "";
+  const onProfile = pathname === "/admin/profile";
 
   return (
     <header className={styles.header}>
@@ -76,14 +82,23 @@ export default function AdminNavbar() {
         <div className={styles.userSection}>
           {user ? (
             <>
-              <div className={styles.avatar}>{initials}</div>
+              <Link
+                href="/admin/profile"
+                className={`${styles.profileLink} ${
+                  onProfile ? styles.profileActive : ""
+                }`}
+                aria-label={`My profile: ${user.firstName} ${user.lastName}`}
+                aria-current={onProfile ? "page" : undefined}
+              >
+                <span className={styles.avatar} aria-hidden="true">{initials(user)}</span>
 
-              <div className={styles.userInfo}>
-                <span className={styles.userName}>
-                  {user.firstName} {user.lastName}
+                <span className={styles.userInfo}>
+                  <span className={styles.userName}>
+                    {user.firstName} {user.lastName}
+                  </span>
+                  <span className={styles.userRole}>{user.role}</span>
                 </span>
-                <span className={styles.userRole}>{user.role}</span>
-              </div>
+              </Link>
 
               <button
                 className={styles.logoutButton}

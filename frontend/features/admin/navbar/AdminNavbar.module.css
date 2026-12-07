@@ -97,6 +97,31 @@
   margin-left: auto;
 }
 
+.profileLink {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 3px 14px 3px 3px;
+
+  border-radius: var(--radius-pill);
+  text-decoration: none;
+}
+
+.profileLink:hover,
+.profileActive {
+  background-color: var(--color-surface-alt);
+}
+
+.profileActive {
+  outline: var(--focus-ring-width) solid var(--color-primary);
+}
+
+.profileLink:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
 .avatar {
   width: 36px;
   height: 36px;
@@ -230,6 +255,10 @@
 
   .userInfo {
     display: none;
+  }
+
+  .profileLink {
+    padding: 3px;
   }
 }
 

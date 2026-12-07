@@ -1,123 +1,144 @@
 
+"use client";
 
-"use client"; 
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 
-import Link from "next/link"; 
-import { useParams, usePathname } from "next/navigation";
-import styles from "./EventNavBar.module.css"; 
-
-// Temporary event data 
-const event = {
-  title: "Autumn Community Gathering",
-  category: "COMMUNITY EVENT",
-  status: "Published",
-  date: "Tuesday, 17 November",
-  hours: "18:00 – 20:30",
-  location: "Main Hall",
-  participants: 85,
-  capacity: 120,
-};
-
+import { useEventDetails } from "./EventDetailsProvider";
+import styles from "./EventNavBar.module.css";
 
 const tabs = [
-  { label: "Description", slug: "description" },
-  { label: "Context", slug: "contexte" },
-  { label: "Schedule", slug: "planning" },
+  { label: "Contexte", slug: "contexte" },
   { label: "Join Form", slug: "join-form" },
+  { label: "Planning", slug: "planning" },
+  { label: "Dashboard", slug: "dashboard" },
   { label: "Participants", slug: "participants" },
   { label: "Check-ins", slug: "check-ins" },
 ];
 
+function formatDate(date: string) {
+  if (!date) return "Non précisée";
+
+  const parsedDate = new Date(date);
+
+  if (Number.isNaN(parsedDate.getTime())) {
+    return "Non précisée";
+  }
+
+  return parsedDate.toLocaleDateString("fr-FR", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+}
+
+function formatTime(date: string) {
+  if (!date) return "--:--";
+
+  const parsedDate = new Date(date);
+
+  if (Number.isNaN(parsedDate.getTime())) {
+    return "--:--";
+  }
+
+  return parsedDate.toLocaleTimeString("fr-FR", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
 export default function EventNavBar() {
- 
   const pathname = usePathname();
+  const { event, eventId, loading, error } = useEventDetails();
 
-  
-  const params = useParams<{ id: string }>();
+  const basePath = `/admin/events/${eventId}`;
 
-  const basePath = `/admin/events/${params.id}`;
-  const isCheckIns = pathname === `${basePath}/check-ins`;
+  if (loading) {
+    return (
+      <header className={styles.header}>
+        <p>Chargement de l&apos;événement...</p>
+      </header>
+    );
+  }
+
+  if (error || !event) {
+    return (
+      <header className={styles.header}>
+        <p>{error || "Événement introuvable."}</p>
+
+        <Link href="/admin/events" className={styles.backLink}>
+          ← Tous les événements
+        </Link>
+      </header>
+    );
+  }
 
   return (
     <header className={styles.header}>
-
-      
       <Link href="/admin/events" className={styles.backLink}>
-        ← All events
+        ← Tous les événements
       </Link>
 
-   
-      {!isCheckIns && <><div className={styles.eventInfo}>
-        <span className={styles.category}>{event.category}</span>
+      <div className={styles.eventInfo}>
+        <span className={styles.category}>
+          {event.categorie}
+        </span>
 
         <span className={styles.status}>
-       
           <span className={styles.statusDot} />
           {event.status}
         </span>
       </div>
 
-   
       <h1 className={styles.title}>{event.title}</h1>
 
-      
       <div className={styles.metadata}>
-
         <div className={styles.metadataItem}>
           <span className={styles.metadataLabel}>DATE</span>
-          <span className={styles.metadataValue}>{event.date}</span>
-        </div>
-
-  
-        <div className={styles.metadataItem}>
-          <span className={styles.metadataLabel}>HOURS</span>
-          <span className={styles.metadataValue}>{event.hours}</span>
-        </div>
-
-        <div className={styles.metadataItem}>
-          <span className={styles.metadataLabel}>LOCATION</span>
-          <span className={styles.metadataValue}>{event.location}</span>
-        </div>
-
-        <div className={styles.metadataItem}>
-          <span className={styles.metadataLabel}>PARTICIPANTS</span>
           <span className={styles.metadataValue}>
-            {event.participants} / {event.capacity} registered
+            {formatDate(event.startsAt)}
+          </span>
+        </div>
+
+        <div className={styles.metadataItem}>
+          <span className={styles.metadataLabel}>HORAIRES</span>
+          <span className={styles.metadataValue}>
+            {formatTime(event.startsAt)} – {formatTime(event.endsAt)}
+          </span>
+        </div>
+
+        <div className={styles.metadataItem}>
+          <span className={styles.metadataLabel}>LIEU</span>
+          <span className={styles.metadataValue}>
+            {event.location || "Non précisé"}
+          </span>
+        </div>
+
+        <div className={styles.metadataItem}>
+          <span className={styles.metadataLabel}>CAPACITÉ</span>
+          <span className={styles.metadataValue}>
+            {event.capacity} places
           </span>
         </div>
       </div>
 
-   
-      </>}
       <nav className={styles.tabs}>
-
-        {/* Generate a Link for each tab using map() */}
         {tabs.map((tab) => {
-
-          // Build the tab URL 
           const href = `${basePath}/${tab.slug}`;
 
-          // Highlight Description default
-          const isDefaultDescription =
-            pathname === basePath && tab.slug === "description";
-
-          // Check if the current tab should be highlighted
           const active =
-            isDefaultDescription ||       // Default Description tab
-            pathname === href ||          // Exact URL match
-            pathname.startsWith(`${href}/`); // Nested page match
+            pathname === href ||
+            pathname.startsWith(`${href}/`);
 
           return (
             <Link
-              key={tab.slug} // Unique identifier for React's list rendering
-              href={href}    // Destination URL
-
-              // Apply activeTab  only when the tab is active
+              key={tab.slug}
+              href={href}
               className={`${styles.tab} ${
                 active ? styles.activeTab : ""
               }`}
             >
-             
               {tab.label}
             </Link>
           );
@@ -126,4 +147,3 @@ export default function EventNavBar() {
     </header>
   );
 }
-

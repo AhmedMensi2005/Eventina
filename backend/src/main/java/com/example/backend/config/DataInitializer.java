@@ -2,6 +2,7 @@
 package com.example.backend.config;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Profile;
@@ -12,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.example.backend.company.Company;
 import com.example.backend.company.CompanyRepository;
 import com.example.backend.event.Event;
+import com.example.backend.event.EventObjective;
 import com.example.backend.event.EventRepository;
 import com.example.backend.user.Admin;
 import com.example.backend.user.Manager;
@@ -47,8 +49,11 @@ public class DataInitializer implements CommandLineRunner {
         System.out.println("Initializing Eventina development data...");
 
         // 1. COMPANY
-        Company company = companyRepository
-                .findByEmail("dev@eventina.test")
+        // The seeded admin's company comes first: its email can be edited on the company page.
+        Company company = userRepository
+                .findByEmailIgnoreCase("admin@test.com")
+                .map(user -> user instanceof Admin seeded ? seeded.getCompany() : null)
+                .or(() -> companyRepository.findByEmail("dev@eventina.test"))
                 .orElseGet(() -> {
                     Company newCompany = new Company();
                     newCompany.setName("Eventina Test Company");
@@ -273,7 +278,7 @@ public class DataInitializer implements CommandLineRunner {
 
         event.setTitle(title);
         event.setDescription(description);
-        event.setObjectives("Test objectives for " + title);
+        event.setObjectives(List.of(new EventObjective("Test objective", "Test objectives for " + title, 0)));
         event.setCategorie(category);
         event.setLocation(location);
         event.setStartsAt(start);

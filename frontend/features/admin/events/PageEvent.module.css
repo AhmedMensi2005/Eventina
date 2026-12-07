@@ -132,4 +132,45 @@
     align-items: flex-start;
     flex-direction: column;
   }
+.dateSummary {
+  margin-top: 20px;
+  padding: 18px 20px;
+  background: #F3E8DB;
+  border: 1px solid #E4D6C6;
+  border-radius: 14px;
 }
+
+.dateSummary strong {
+  display: block;
+  margin-bottom: 10px;
+  color: #542536;
+}
+
+.dateSummary p {
+  margin: 5px 0;
+  color: #6B5560;
+  font-size: 0.9rem;
+}
+
+.objectiveFields {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface-alt);
+}
+
+.objectiveFields strong {
+  color: var(--color-primary);
+  font-size: 12px;
+}
+
+.objectiveFields input,
+.objectiveFields textarea {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+} 

@@ -13,8 +13,10 @@ import type {
 } from "./EventFilters";
 
 import type { Event } from "@/types/event";
-import { eventService } from "@/services/event.service";
-import type { EventSearchParams } from "@/services/event.service";
+import {
+  eventService,
+  type EventSearchParams,
+} from "@/services/event.service";
 
 import styles from "./PageEvent.module.css";
 

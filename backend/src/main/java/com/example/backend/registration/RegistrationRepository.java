@@ -1,6 +1,7 @@
 
 package com.example.backend.registration;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -22,6 +23,18 @@ public interface RegistrationRepository
     boolean existsByEventIdAndUserId(Long eventId, Long userId);
 
     List<EventRegistration> findByEventId(Long eventId);
+
+    /** The figures of one registration, without any participant data. */
+    interface RegistrationFigure {
+        Long getEventId();
+        EventRegistration.RegistrationStatus getStatus();
+        LocalDateTime getRegisteredAt();
+        LocalDateTime getCheckedInAt();
+    }
+
+    @Query("SELECT r.event.id AS eventId, r.status AS status, r.registeredAt AS registeredAt, "
+            + "r.checkedInAt AS checkedInAt FROM EventRegistration r WHERE r.event.company.id = :companyId")
+    List<RegistrationFigure> findFiguresByCompanyId(@Param("companyId") Long companyId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT r FROM EventRegistration r WHERE r.id = :id")

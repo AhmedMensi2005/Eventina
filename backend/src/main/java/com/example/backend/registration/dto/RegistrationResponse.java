@@ -1,8 +1,10 @@
 package com.example.backend.registration.dto;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 import com.example.backend.event.Event;
+import com.example.backend.event.EventObjective;
 import com.example.backend.registration.EventRegistration;
 import com.example.backend.registration.EventRegistration.RegistrationStatus;
 import com.example.backend.user.dto.UserResponse;
@@ -19,7 +21,7 @@ public record RegistrationResponse(
             Long id,
             String title,
             String description,
-            String objectives,
+            List<EventObjective> objectives,
             String categorie,
             String location,
             String imageUrl,
@@ -37,7 +39,7 @@ public record RegistrationResponse(
         return new RegistrationResponse(
                 registration.getId(),
                 new EventDetails(
-                        event.getId(), event.getTitle(), event.getDescription(), event.getObjectives(),
+                        event.getId(), event.getTitle(), event.getDescription(), List.copyOf(event.getObjectives()),
                         event.getCategorie(), event.getLocation(), event.getImageUrl(),
                         event.getStartsAt(), event.getEndsAt(), event.getCapacity(),
                         event.getStatus(), event.getPrivacy(), event.getCompany().getId()),

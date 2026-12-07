@@ -4,6 +4,7 @@ package com.example.backend.registration;
 import java.time.LocalDateTime;
 
 import com.example.backend.event.Event;
+import com.example.backend.event.EventClock;
 import com.example.backend.user.Participant;
 import com.example.backend.user.User;
 
@@ -58,6 +59,10 @@ public class EventRegistration {
     @Column(name = "registered_at", nullable = false, updatable = false)
     private LocalDateTime registeredAt;
 
+    // Tunisia local time of arrival, written by the check-in system. Null means not arrived.
+    @Column(name = "checked_in_at")
+    private LocalDateTime checkedInAt;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "participant_id", nullable = false)
     private Participant participant;
@@ -67,7 +72,7 @@ public class EventRegistration {
 
     @PrePersist
     protected void onCreate() {
-        this.registeredAt = LocalDateTime.now();
+        this.registeredAt = new EventClock().now(); // Tunisia time, like event times.
     }
 
     public Long getId() {
@@ -104,6 +109,14 @@ public class EventRegistration {
 
     public LocalDateTime getRegisteredAt() {
         return registeredAt;
+    }
+
+    public LocalDateTime getCheckedInAt() {
+        return checkedInAt;
+    }
+
+    public void setCheckedInAt(LocalDateTime checkedInAt) {
+        this.checkedInAt = checkedInAt;
     }
 
     public Participant getParticipant() {
