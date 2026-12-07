@@ -47,9 +47,9 @@ The QA runner creates separate `participant-`, `failure-` and `race-` accounts. 
 
 Retrieval sends `Authorization: Bearer <JWT>`, uses `cache: no-store`, rejects redirects and times out after ten seconds. Both API and page responses forbid caching. Page headers also prevent referrer forwarding and search indexing. Development request logging ignores ticket URLs. Errors never dump Axios request configurations or private ticket URLs.
 
-Only approved results generate a QR code, locally in the browser. The QR encodes the backend `qrToken` exactly, independently of the access token. The inline PNG uses black modules, a white four-module quiet zone and error correction. No external QR service receives it. Raw credentials are not shown as text or newly stored in browser storage.
+Only approved results generate a QR code, locally in the browser. The QR encodes the backend `qrToken` exactly, independently of the access token. The inline PNG uses black modules, a white four-module quiet zone and error correction. No external QR service receives it. An opt-in disclosure shows that same admission token for manual entry and offers copying on an explicit click; clipboard failure leaves selectable text. It does not display the private ticket-page access token or add credential storage. Share the admission code only with event staff, just like the QR.
 
-The print button opens the browser print dialog. Print styles hide controls and extra chrome and keep the QR visible. A check-in verification endpoint is outside this implementation; decoding the QR alone does not validate admission or prevent reuse of a printed ticket.
+The print button opens the browser print dialog. Print styles hide controls and extra chrome and keep the QR visible. Organizer check-in uses the [shared API contract](../../../docs/api/CHECK_IN_API_CONTRACT.md); decoding the QR alone does not validate admission or prevent reuse of a printed ticket. Only backend confirmation records attendance and consumes admission.
 
 ## Verification
 

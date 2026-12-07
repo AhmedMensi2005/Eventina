@@ -1,6 +1,27 @@
 "use client";
 
+import { useState } from "react";
 import styles from "./Ticket.module.css";
+
+export function ManualAdmissionCode({ code }: { code: string }) {
+  const [message, setMessage] = useState("");
+  return (
+    <details className={styles.manualCode}>
+      <summary>Camera unavailable? Show manual entry code</summary>
+      <p>Share only with event staff at the entrance. This is the same credential as your QR code.</p>
+      <code>{code}</code>
+      <button type="button" className={styles.button} onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(code);
+          setMessage("Entry code copied.");
+        } catch {
+          setMessage("Copy unavailable. Select the entry code above and copy it manually.");
+        }
+      }}>Copy entry code</button>
+      <span role="status">{message}</span>
+    </details>
+  );
+}
 
 export function PrintTicketButton() {
   return (

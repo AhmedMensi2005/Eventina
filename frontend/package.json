@@ -8,12 +8,14 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test:ticket": "node --import tsx --test tests/ticket.service.test.ts tests/ticket.date.test.ts tests/api-auth.test.ts"
+    "test:ticket": "node --import tsx --test tests/ticket.service.test.ts tests/ticket.date.test.ts tests/api-auth.test.ts",
+    "test:check-in": "node --import tsx --test tests/check-in.test.ts"
   },
   "dependencies": {
     "axios": "^1.21.1",
     "lucide-react": "^1.87.0",
     "next": "16.4.5",
+    "qr-scanner": "^1.4.2",
     "qrcode": "^1.5.4",
     "react": "19.3.0",
     "react-dom": "19.3.0",

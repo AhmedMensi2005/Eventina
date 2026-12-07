@@ -10,4 +10,7 @@ public interface ScheduleItemRepository extends JpaRepository<ScheduleItem, Long
 
     // Find an activity only when its ID and its event's ID both match.
     Optional<ScheduleItem> findByIdAndEventId(Long itemId, Long eventId);
+
+    // Delete every activity of an event; call it inside the transaction that deletes the event.
+    void deleteByEventId(Long eventId);
 }

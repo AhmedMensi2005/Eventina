@@ -129,7 +129,9 @@ class EventApiIntegrationTests {
 
     @Test
     void updatesKeepTheExistingCompanyAndReturnSafeDetails() throws Exception {
-        mvc.perform(put("/api/events/{id}", event.getId()).with(jwt())
+        mvc.perform(put("/api/events/{id}", event.getId())
+                .with(jwt().jwt(token -> token.subject("organizer@example.test"))
+                    .authorities(new SimpleGrantedAuthority("ROLE_ORGANIZER")))
                 .contentType(MediaType.APPLICATION_JSON).content(EVENT_BODY))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.companyId").value(company.getId()));

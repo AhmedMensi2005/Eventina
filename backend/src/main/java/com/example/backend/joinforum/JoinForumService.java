@@ -1,7 +1,9 @@
 package com.example.backend.joinforum;
 import java.util.List;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import com.example.backend.event.Event;
 import com.example.backend.event.EventRepository;
@@ -26,15 +28,19 @@ public JoinForumService(
 
     public JoinForum findById(Long id) {
         return repo.findById(id)
-                .orElseThrow(() -> new RuntimeException("JoinForum not found"));
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Join forum not found"
+                ));
     }
 
     public JoinForum findByEventId(Long eventId) {
-    return repo.findByEvent_Id(eventId)
-            .orElseThrow(() -> new RuntimeException(
-                    "JoinForum not found for event ID: " + eventId
-            ));
-}
+        return repo.findByEvent_Id(eventId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Join forum not found for event ID: " + eventId
+                ));
+    }
 
     public JoinForum create(JoinForum joinForum) {
 

@@ -1,3 +1,5 @@
+export const instant = false;
+
 import { Suspense } from "react";
 import JoinForm from "@/features/event_management/joinforum/JoinForm";
 

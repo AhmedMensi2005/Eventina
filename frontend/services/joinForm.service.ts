@@ -1,4 +1,6 @@
 
+import axios from "axios";
+
 import api from "./api";
 
 const joinMocksEnabled = () => process.env.NEXT_PUBLIC_JOIN_USE_MOCKS !== "false";
@@ -102,11 +104,27 @@ export const toJoinQuestionDraft = (
 // The backend represents the form as event questions, not a separate join-forum resource.
 export const getJoinForumByEvent = async (
   eventId: number
-): Promise<JoinForum> => ({
-  id: eventId,
-  title: "Registration form",
-  event: { id: eventId },
-});
+): Promise<JoinForum | null> => {
+  try {
+    const response = await api.get<JoinForum>(
+      `/join-forums/event/${eventId}`
+    );
+
+    return response.data;
+  } catch (error) {
+    // A missing forum is expected until one is configured for the event.
+    // Some backend versions also answer 500 instead of 404 in that case.
+    if (
+      axios.isAxiosError(error) &&
+      (error.response?.status === 404 ||
+        error.response?.status === 500)
+    ) {
+      return null;
+    }
+
+    throw error;
+  }
+};
 
 export const getQuestionsByEvent = async (
   eventId: number

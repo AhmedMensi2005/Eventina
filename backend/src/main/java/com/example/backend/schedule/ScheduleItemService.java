@@ -2,6 +2,7 @@ package com.example.backend.schedule;
 
 import com.example.backend.event.Event;
 import com.example.backend.event.EventRepository;
+import com.example.backend.event.EventStaffAccess;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -14,19 +15,22 @@ public class ScheduleItemService {
 
     private final ScheduleItemRepository scheduleItemRepository;
     private final EventRepository eventRepository;
+    private final EventStaffAccess eventStaffAccess;
 
-    // Spring supplies the repositories used to access activities and events.
+    // Spring supplies the repositories and the access rule used by this service.
     public ScheduleItemService(
             ScheduleItemRepository scheduleItemRepository,
-            EventRepository eventRepository) {
+            EventRepository eventRepository,
+            EventStaffAccess eventStaffAccess) {
         this.scheduleItemRepository = scheduleItemRepository;
         this.eventRepository = eventRepository;
+        this.eventStaffAccess = eventStaffAccess;
     }
 
-    // Check that the event exists, then return its activities in time order.
+    // Check that the user may read this event's schedule, then return it in time order.
     @Transactional(readOnly = true)
     public List<ScheduleItem> getSchedule(Long eventId) {
-        findEvent(eventId);
+        requireReadAccess(eventId);
         return scheduleItemRepository.findByEventIdOrderByStartsAtAsc(eventId);
     }
 
@@ -39,6 +43,7 @@ public class ScheduleItemService {
         if (itemId == null) {
             throw badRequest("Schedule item ID is required");
         }
+        requireReadAccess(eventId);
         return scheduleItemRepository.findByIdAndEventId(itemId, eventId)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "Schedule item not found"));
@@ -46,7 +51,7 @@ public class ScheduleItemService {
 
     // Validate and save a new activity linked to the selected event.
     public ScheduleItem createScheduleItem(Long eventId, ScheduleItem input) {
-        Event event = findEvent(eventId);
+        Event event = eventStaffAccess.requireStaff(eventId);
         validateItem(event, input, null);
 
         // Use the event from the URL and a new database-generated ID.
@@ -61,6 +66,7 @@ public class ScheduleItemService {
 
     // Validate changes and update an activity without changing its ID or event.
     public ScheduleItem updateScheduleItem(Long eventId, Long itemId, ScheduleItem input) {
+        eventStaffAccess.requireStaff(eventId);
         ScheduleItem existingItem = getScheduleItem(eventId, itemId);
         validateItem(existingItem.getEvent(), input, itemId);
 
@@ -73,8 +79,18 @@ public class ScheduleItemService {
 
     // Delete an activity after checking that it belongs to the selected event.
     public void deleteScheduleItem(Long eventId, Long itemId) {
+        eventStaffAccess.requireStaff(eventId);
         ScheduleItem item = getScheduleItem(eventId, itemId);
         scheduleItemRepository.delete(item);
+    }
+
+    // Published public events are open to every signed-in user; all others only to company staff.
+    private void requireReadAccess(Long eventId) {
+        Event event = findEvent(eventId);
+        if (event.getStatus() != Event.EventStatus.PUBLISHED
+                || event.getPrivacy() != Event.Privacy.PUBLIC) {
+            eventStaffAccess.requireStaff(eventId);
+        }
     }
 
     // Find the event or return a 404 error if it does not exist.
