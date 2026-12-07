@@ -3,22 +3,43 @@ import type { RegistrationStatus } from "@/features/event_management/participant
 // Shape of GET /api/events/{eventId}/dashboard. Times are Tunisian local time.
 export type EventPhase = "NOT_STARTED" | "IN_PROGRESS" | "ENDED" | "CANCELLED";
 
-export type SessionState = "PAST" | "CURRENT" | "UPCOMING";
-
 export type DashboardKpis = {
   capacity: number;
   total: number;
   confirmed: number;
-  pending: number;
-  cancelled: number;
   remainingSeats: number;
   fillRate: number;
   present: number;
   absent: number;
   attendanceRate: number;
+  sessionsCount: number;
 };
 
-export type DayCount = { day: string; count: number; total: number };
+// "day" is 1 for the first day of the event.
+export type DashboardSession = {
+  id: number;
+  title: string;
+  day: number;
+  durationMinutes: number;
+};
+
+export type StatusShare = { count: number; percentage: number };
+
+export type RegistrationsByStatus = {
+  accepted: StatusShare;
+  pending: StatusShare;
+  refused: StatusShare;
+};
+
+export type TimeBucket = { start: string; count: number };
+
+export type RegistrationsOverTime = {
+  lastDay: TimeBucket[];
+  last7Days: TimeBucket[];
+  lastMonth: TimeBucket[];
+};
+
+export type RegistrationRange = keyof RegistrationsOverTime;
 
 export type DashboardParticipant = {
   registrationId: number;
@@ -30,20 +51,14 @@ export type DashboardParticipant = {
   checkedInAt: string | null;
 };
 
-export type DashboardSession = {
-  id: number;
-  title: string;
-  startsAt: string;
-  endsAt: string;
-  state: SessionState;
-};
-
 export type EventDashboardData = {
   eventId: number;
   phase: EventPhase;
   generatedAt: string;
   kpis: DashboardKpis;
-  registrationsByDay: DayCount[];
-  participants: DashboardParticipant[];
+  eventDayCount: number;
   sessions: DashboardSession[];
+  registrationsByStatus: RegistrationsByStatus;
+  registrationsOverTime: RegistrationsOverTime;
+  participants: DashboardParticipant[];
 };

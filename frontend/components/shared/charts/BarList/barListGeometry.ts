@@ -14,3 +14,8 @@ export function getBars(items: BarListItem[], max?: number) {
     width: scale > 0 ? Math.min((values[index] / scale) * 100, 100) : 0,
   }));
 }
+
+// Empty rows needed to keep the list at least "minRows" high.
+export function getPlaceholderCount(itemCount: number, minRows: number) {
+  return Math.max(minRows - itemCount, 0);
+}

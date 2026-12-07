@@ -1,0 +1,9 @@
+.donut { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+.ring { align-self: center; display: grid; place-items: center; width: 176px; height: 176px; border-radius: var(--radius-pill); }
+.hole { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 112px; height: 112px; background: var(--color-surface); border-radius: var(--radius-pill); }
+.centerValue { font-family: var(--font-serif); font-size: 36px; line-height: 38px; color: var(--color-primary); }
+.centerLabel { color: var(--color-muted); font-size: 11px; }
+.legend { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.item { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+.swatch { width: 12px; height: 12px; border-radius: 3px; }
+.label { flex: 1; }

@@ -1,4 +1,4 @@
-import { getBars, type BarListItem } from "./barListGeometry";
+import { getBars, getPlaceholderCount, type BarListItem } from "./barListGeometry";
 import styles from "./BarList.module.css";
 
 type Props = {
@@ -6,25 +6,36 @@ type Props = {
   ariaLabel: string;
   emptyMessage: string;
   max?: number;
+  minRows?: number;
   formatValue?: (value: number) => string;
 };
 
-export default function BarList({ items, ariaLabel, emptyMessage, max, formatValue = String }: Props) {
-  if (items.length === 0) return <p className={styles.empty}>{emptyMessage}</p>;
+export default function BarList({ items, ariaLabel, emptyMessage, max, minRows = 0, formatValue = String }: Props) {
+  const placeholders = getPlaceholderCount(items.length, minRows);
 
   return (
-    <ul className={styles.list} aria-label={ariaLabel}>
-      {getBars(items, max).map((bar) => (
-        <li key={bar.id} className={styles.item}>
-          <span className={styles.row}>
-            <span>{bar.label}</span>
-            <strong>{formatValue(bar.value)}</strong>
-          </span>
-          <span className={styles.track} aria-hidden="true">
-            <span className={styles.bar} style={{ width: `${bar.width}%` }} />
-          </span>
-        </li>
-      ))}
-    </ul>
+    <div className={styles.wrapper}>
+      {(items.length > 0 || placeholders > 0) && (
+        <ul className={styles.list} aria-label={ariaLabel}>
+          {getBars(items, max).map((bar) => (
+            <li key={bar.id} className={styles.row}>
+              <span className={styles.label}>{bar.label}</span>
+              <span className={styles.track} aria-hidden="true">
+                <span className={styles.bar} style={{ width: `${bar.width}%` }} />
+              </span>
+              <strong className={styles.value}>{formatValue(bar.value)}</strong>
+            </li>
+          ))}
+          {Array.from({ length: placeholders }, (_, index) => (
+            <li key={`placeholder-${index}`} className={styles.row} aria-hidden="true">
+              <span className={`${styles.label} ${styles.placeholder}`}>—</span>
+              <span className={styles.track} />
+              <span className={styles.value} />
+            </li>
+          ))}
+        </ul>
+      )}
+      {items.length === 0 && <p className={styles.empty}>{emptyMessage}</p>}
+    </div>
   );
 }

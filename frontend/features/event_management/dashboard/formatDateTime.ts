@@ -7,3 +7,7 @@ export function formatDay(value: string) {
 export function formatTime(value: string) {
   return value.slice(11, 16);
 }
+
+export function formatHour(value: string) {
+  return `${value.slice(11, 13)}h`;
+}
