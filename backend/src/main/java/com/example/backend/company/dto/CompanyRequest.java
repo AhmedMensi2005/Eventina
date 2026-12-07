@@ -10,7 +10,7 @@ public record CompanyRequest(
     String name,
 
     @NotBlank(message = "Contact email is required")
-    @Email(regexp = "[^@\\s]+@[^@\\s]+\\.[^@\\s]+", message = "Enter a valid email address")
+    @Email(regexp = "^$|[^@\\s]+@[^@\\s]+\\.[^@\\s]+",message = "Enter a valid email address")
     @Size(max = 255, message = "Contact email must be at most 255 characters")
     String email
 ) {
