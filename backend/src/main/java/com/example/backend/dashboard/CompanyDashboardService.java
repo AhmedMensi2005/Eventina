@@ -89,7 +89,7 @@ public class CompanyDashboardService {
     }
 
     // The company comes from the database record of the token's owner, never from the request.
-    private Company signedInCompany() {
+    public Company signedInCompany() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         User user = authentication == null ? null
                 : userRepository.findByEmailIgnoreCase(authentication.getName()).orElse(null);

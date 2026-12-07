@@ -47,8 +47,11 @@ public class DataInitializer implements CommandLineRunner {
         System.out.println("Initializing Eventina development data...");
 
         // 1. COMPANY
-        Company company = companyRepository
-                .findByEmail("dev@eventina.test")
+        // The seeded admin's company comes first: its email can be edited on the company page.
+        Company company = userRepository
+                .findByEmailIgnoreCase("admin@test.com")
+                .map(user -> user instanceof Admin seeded ? seeded.getCompany() : null)
+                .or(() -> companyRepository.findByEmail("dev@eventina.test"))
                 .orElseGet(() -> {
                     Company newCompany = new Company();
                     newCompany.setName("Eventina Test Company");
