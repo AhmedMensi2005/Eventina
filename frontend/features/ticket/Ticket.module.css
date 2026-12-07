@@ -163,6 +163,21 @@
   font-size: 11px;
   line-height: 18px;
 }
+.manualCode {
+  margin-top: var(--space-2);
+  max-width: 100%;
+  text-align: left;
+  font-size: 12px;
+}
+.manualCode summary { cursor: pointer; }
+.manualCode code {
+  display: block;
+  overflow-wrap: anywhere;
+  user-select: all;
+  margin: 12px 0;
+}
+.manualCode .button { padding: 8px 12px; }
+.manualCode [role="status"] { display: block; }
 .ticketFooter span {
   color: var(--color-primary);
 }
@@ -365,6 +380,8 @@
     height: 228px;
   }
   .actions,
+  .manualCode .button,
+  .manualCode [role="status"],
   .pageFooter,
   .state .button {
     display: none;

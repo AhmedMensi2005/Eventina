@@ -1,6 +1,6 @@
 import Image from "next/image";
 import type { Ticket } from "@/types/ticket";
-import { PrintTicketButton } from "./TicketActions";
+import { ManualAdmissionCode, PrintTicketButton } from "./TicketActions";
 import { formatTicketDate } from "./ticket-date";
 import styles from "./Ticket.module.css";
 
@@ -84,6 +84,7 @@ export default function TicketView({
               <br />
               One ticket, one participant.
             </p>
+            <ManualAdmissionCode code={ticket.qrToken} />
           </section>
         </div>
         <footer className={styles.ticketFooter}>

@@ -13,6 +13,7 @@ const tabs = [
   { label: "Planning", slug: "planning" },
   { label: "Dashboard", slug: "dashboard" },
   { label: "Participants", slug: "participants" },
+  { label: "Check-ins", slug: "check-ins" },
 ];
 
 function formatDate(date: string) {
