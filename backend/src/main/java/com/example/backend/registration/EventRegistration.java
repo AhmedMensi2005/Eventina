@@ -4,6 +4,7 @@ package com.example.backend.registration;
 import java.time.LocalDateTime;
 
 import com.example.backend.event.Event;
+import com.example.backend.event.EventClock;
 import com.example.backend.user.Participant;
 import com.example.backend.user.User;
 
@@ -71,7 +72,7 @@ public class EventRegistration {
 
     @PrePersist
     protected void onCreate() {
-        this.registeredAt = LocalDateTime.now();
+        this.registeredAt = new EventClock().now(); // Tunisia time, like event times.
     }
 
     public Long getId() {

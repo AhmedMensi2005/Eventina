@@ -1,5 +1,7 @@
 package com.example.backend.dashboard;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.hasSize;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -18,6 +20,10 @@ import com.example.backend.schedule.ScheduleItemRepository;
 import com.example.backend.user.*;
 import jakarta.persistence.EntityManager;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
+import java.util.TimeZone;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -108,13 +114,24 @@ class DashboardIntegrationTests {
                 .andExpect(jsonPath("$.kpis.fillRate").value(0))
                 .andExpect(jsonPath("$.kpis.present").value(0))
                 .andExpect(jsonPath("$.kpis.attendanceRate").value(0))
-                .andExpect(jsonPath("$.registrationsByDay").isEmpty())
+                .andExpect(jsonPath("$.kpis.sessionsCount").value(0))
+                .andExpect(jsonPath("$.eventDayCount").value(1))
+                .andExpect(jsonPath("$.registrationsByStatus.accepted.count").value(0))
+                .andExpect(jsonPath("$.registrationsByStatus.accepted.percentage").value(0))
+                .andExpect(jsonPath("$.registrationsByStatus.pending.count").value(0))
+                .andExpect(jsonPath("$.registrationsByStatus.refused.count").value(0))
+                // The chart axes are complete even without any registration.
+                .andExpect(jsonPath("$.registrationsOverTime.lastDay.length()").value(24))
+                .andExpect(jsonPath("$.registrationsOverTime.last7Days.length()").value(7))
+                .andExpect(jsonPath("$.registrationsOverTime.lastMonth.length()").value(30))
+                .andExpect(jsonPath("$.registrationsOverTime.lastDay[?(@.count > 0)]").isEmpty())
+                .andExpect(jsonPath("$.registrationsOverTime.lastMonth[?(@.count > 0)]").isEmpty())
                 .andExpect(jsonPath("$.participants").isEmpty())
                 .andExpect(jsonPath("$.sessions").isEmpty());
     }
 
     @Test
-    void figuresParticipantsAndDaysComeFromThisEventsRegistrations() throws Exception {
+    void figuresAndParticipantsComeFromThisEventsRegistrations() throws Exception {
         register(event, "Amira", "Zaidi", RegistrationStatus.CONFIRMED, START.plusMinutes(5), "2027-01-02T10:00:00");
         register(event, "Bilel", "amri", RegistrationStatus.CONFIRMED, null, "2027-01-01T23:59:00");
         register(event, "Chaima", "Ben Ali", RegistrationStatus.CONFIRMED, null, "2027-01-02T00:00:00");
@@ -126,19 +143,17 @@ class DashboardIntegrationTests {
         dashboard()
                 .andExpect(jsonPath("$.kpis.total").value(5))
                 .andExpect(jsonPath("$.kpis.confirmed").value(3))
-                .andExpect(jsonPath("$.kpis.pending").value(1))
-                .andExpect(jsonPath("$.kpis.cancelled").value(1))
+                .andExpect(jsonPath("$.registrationsByStatus.accepted.count").value(3))
+                .andExpect(jsonPath("$.registrationsByStatus.accepted.percentage").value(60))
+                .andExpect(jsonPath("$.registrationsByStatus.pending.count").value(1))
+                .andExpect(jsonPath("$.registrationsByStatus.pending.percentage").value(20))
+                .andExpect(jsonPath("$.registrationsByStatus.refused.count").value(1))
+                .andExpect(jsonPath("$.registrationsByStatus.refused.percentage").value(20))
                 .andExpect(jsonPath("$.kpis.remainingSeats").value(1))
                 .andExpect(jsonPath("$.kpis.fillRate").value(75))
                 .andExpect(jsonPath("$.kpis.present").value(1))
                 .andExpect(jsonPath("$.kpis.absent").value(2))
                 .andExpect(jsonPath("$.kpis.attendanceRate").value(33))
-                .andExpect(jsonPath("$.registrationsByDay.length()").value(3))
-                .andExpect(jsonPath("$.registrationsByDay[0].day").value("2027-01-01"))
-                .andExpect(jsonPath("$.registrationsByDay[0].count").value(1))
-                .andExpect(jsonPath("$.registrationsByDay[1].day").value("2027-01-02"))
-                .andExpect(jsonPath("$.registrationsByDay[1].count").value(2))
-                .andExpect(jsonPath("$.registrationsByDay[2].total").value(5))
                 .andExpect(jsonPath("$.participants.length()").value(5))
                 // Sorted by last name, ignoring capitals.
                 .andExpect(jsonPath("$.participants[0].lastName").value("amri"))
@@ -189,19 +204,91 @@ class DashboardIntegrationTests {
     }
 
     @Test
-    void onlyOneSessionIsCurrentWhereTwoSessionsMeet() throws Exception {
-        session("Third", START.plusHours(3), START.plusHours(4));
-        session("First", START, START.plusHours(1));
-        session("Second", START.plusHours(1), START.plusHours(2));
-        when(clock.now()).thenReturn(START.plusHours(1));
+    void sessionsCarryTheirEventDayAndDuration() throws Exception {
+        event.setEndsAt(END.plusDays(2));
+        events.saveAndFlush(event);
+        session("Closing", START.plusDays(2), START.plusDays(2).plusMinutes(45));
+        session("Opening", START, START.plusMinutes(90));
+        session("Night", START.withHour(23), START.plusDays(1).withHour(1));
 
         dashboard()
-                .andExpect(jsonPath("$.sessions[0].title").value("First"))
-                .andExpect(jsonPath("$.sessions[0].state").value("PAST"))
-                .andExpect(jsonPath("$.sessions[1].title").value("Second"))
-                .andExpect(jsonPath("$.sessions[1].state").value("CURRENT"))
-                .andExpect(jsonPath("$.sessions[2].title").value("Third"))
-                .andExpect(jsonPath("$.sessions[2].state").value("UPCOMING"));
+                .andExpect(jsonPath("$.eventDayCount").value(3))
+                .andExpect(jsonPath("$.kpis.sessionsCount").value(3))
+                .andExpect(jsonPath("$.sessions[0].title").value("Opening"))
+                .andExpect(jsonPath("$.sessions[0].day").value(1))
+                .andExpect(jsonPath("$.sessions[0].durationMinutes").value(90))
+                // Past midnight: it belongs to the day it starts.
+                .andExpect(jsonPath("$.sessions[1].title").value("Night"))
+                .andExpect(jsonPath("$.sessions[1].day").value(1))
+                .andExpect(jsonPath("$.sessions[1].durationMinutes").value(120))
+                .andExpect(jsonPath("$.sessions[2].day").value(3))
+                .andExpect(jsonPath("$.sessions[2].durationMinutes").value(45));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "2027-01-15T23:59:00, 1",
+            "2027-01-16T00:00:00, 1",
+            "2027-01-16T00:01:00, 2"
+    })
+    void anEndAtMidnightDoesNotAddADay(String endsAt, int days) throws Exception {
+        event.setEndsAt(LocalDateTime.parse(endsAt));
+        events.saveAndFlush(event);
+
+        dashboard().andExpect(jsonPath("$.eventDayCount").value(days));
+    }
+
+    @Test
+    void registrationsAreGroupedByHourAndByDay() throws Exception {
+        when(clock.now()).thenReturn(LocalDateTime.parse("2027-01-15T12:30:00"));
+        String[] times = {
+                "2027-01-15T12:00:00", "2027-01-15T12:29:00", // current hour
+                "2027-01-14T13:00:00", // oldest hour of the last day
+                "2027-01-14T12:59:00", // one minute too old for the last day
+                "2027-01-09T00:00:00", // oldest of the last 7 days
+                "2027-01-08T23:59:00",
+                "2026-12-17T00:00:00", // oldest of the last 30 days
+                "2026-12-16T23:59:00"  // outside every range
+        };
+        for (int i = 0; i < times.length; i++) {
+            register(event, "Guest" + i, "Timeline", RegistrationStatus.PENDING, null, times[i]);
+        }
+
+        dashboard()
+                .andExpect(jsonPath("$.registrationsOverTime.lastDay[0].start").value("2027-01-14T13:00:00"))
+                .andExpect(jsonPath("$.registrationsOverTime.lastDay[0].count").value(1))
+                .andExpect(jsonPath("$.registrationsOverTime.lastDay[23].start").value("2027-01-15T12:00:00"))
+                .andExpect(jsonPath("$.registrationsOverTime.lastDay[23].count").value(2))
+                .andExpect(jsonPath("$.registrationsOverTime.lastDay[?(@.count > 0)]", hasSize(2)))
+                .andExpect(jsonPath("$.registrationsOverTime.last7Days[0].start").value("2027-01-09T00:00:00"))
+                .andExpect(jsonPath("$.registrationsOverTime.last7Days[0].count").value(1))
+                .andExpect(jsonPath("$.registrationsOverTime.last7Days[5].count").value(2))
+                .andExpect(jsonPath("$.registrationsOverTime.last7Days[6].count").value(2))
+                .andExpect(jsonPath("$.registrationsOverTime.lastMonth[0].start").value("2026-12-17T00:00:00"))
+                .andExpect(jsonPath("$.registrationsOverTime.lastMonth[0].count").value(1))
+                .andExpect(jsonPath("$.registrationsOverTime.lastMonth[22].count").value(1))
+                .andExpect(jsonPath("$.registrationsOverTime.lastMonth[29].count").value(2));
+    }
+
+    @Test
+    void registrationsAreStampedAndBucketedInTunisiaTime() throws Exception {
+        TimeZone serverZone = TimeZone.getDefault();
+        // A server far from Tunisia: its own clock would give a clearly different hour.
+        TimeZone.setDefault(TimeZone.getTimeZone("Pacific/Kiritimati"));
+        try {
+            ZoneId tunisia = ZoneId.of("Africa/Tunis");
+            LocalDateTime before = LocalDateTime.now(tunisia);
+            EventRegistration registration = newRegistration(event, "Farah", "Gharbi", RegistrationStatus.PENDING, null);
+            LocalDateTime after = LocalDateTime.now(tunisia);
+            when(clock.now()).thenReturn(after);
+
+            assertThat(registration.getRegisteredAt()).isBetween(before.minusSeconds(1), after.plusSeconds(1));
+            String hour = registration.getRegisteredAt().truncatedTo(ChronoUnit.HOURS)
+                    .format(DateTimeFormatter.ISO_LOCAL_DATE_TIME);
+            dashboard().andExpect(jsonPath("$.registrationsOverTime.lastDay[?(@.count == 1)].start").value(hour));
+        } finally {
+            TimeZone.setDefault(serverZone);
+        }
     }
 
     private ResultActions dashboard() throws Exception {
@@ -234,6 +321,16 @@ class DashboardIntegrationTests {
 
     private void register(Event target, String firstName, String lastName, RegistrationStatus status,
             LocalDateTime checkedInAt, String registeredAt) {
+        EventRegistration registration = newRegistration(target, firstName, lastName, status, checkedInAt);
+
+        // The entity always sets "now" on creation, so the test date is written directly.
+        jdbc.update("UPDATE event_registrations SET registered_at = ? WHERE id = ?",
+                LocalDateTime.parse(registeredAt), registration.getId());
+        entityManager.refresh(registration);
+    }
+
+    private EventRegistration newRegistration(Event target, String firstName, String lastName,
+            RegistrationStatus status, LocalDateTime checkedInAt) {
         Participant participant = new Participant();
         user(participant, firstName, lastName, firstName.toLowerCase(java.util.Locale.ROOT));
 
@@ -243,12 +340,7 @@ class DashboardIntegrationTests {
         registration.setParticipant(participant);
         registration.setStatus(status);
         registration.setCheckedInAt(checkedInAt);
-        registrations.saveAndFlush(registration);
-
-        // The entity always sets "now" on creation, so the test date is written directly.
-        jdbc.update("UPDATE event_registrations SET registered_at = ? WHERE id = ?",
-                LocalDateTime.parse(registeredAt), registration.getId());
-        entityManager.refresh(registration);
+        return registrations.saveAndFlush(registration);
     }
 
     private void session(String title, LocalDateTime startsAt, LocalDateTime endsAt) {

@@ -1,26 +1,25 @@
 package com.example.backend.dashboard;
 
-import com.example.backend.dashboard.DashboardResponse.DayCount;
 import com.example.backend.dashboard.DashboardResponse.Kpis;
 import com.example.backend.dashboard.DashboardResponse.ParticipantEntry;
 import com.example.backend.dashboard.DashboardResponse.Phase;
 import com.example.backend.dashboard.DashboardResponse.SessionEntry;
-import com.example.backend.dashboard.DashboardResponse.SessionState;
+import com.example.backend.dashboard.DashboardResponse.StatusBreakdown;
+import com.example.backend.dashboard.DashboardResponse.StatusShare;
 import com.example.backend.event.Event;
 import com.example.backend.event.EventClock;
 import com.example.backend.event.EventStaffAccess;
 import com.example.backend.registration.EventRegistration;
 import com.example.backend.registration.EventRegistration.RegistrationStatus;
 import com.example.backend.registration.RegistrationRepository;
+import com.example.backend.schedule.ScheduleItem;
 import com.example.backend.schedule.ScheduleItemRepository;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Map;
-import java.util.TreeMap;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -48,15 +47,21 @@ public class DashboardService {
         Event event = eventStaffAccess.requireStaff(eventId);
         LocalDateTime now = eventClock.now();
         List<EventRegistration> registrations = registrationRepository.findByEventId(eventId);
+        List<SessionEntry> sessions = sessionsOf(event);
+        List<LocalDateTime> registrationTimes = registrations.stream()
+                .map(EventRegistration::getRegisteredAt)
+                .toList();
 
         return new DashboardResponse(
                 eventId,
                 phaseOf(event, now),
                 now.truncatedTo(ChronoUnit.SECONDS),
-                kpisOf(event, registrations),
-                countByDay(registrations),
-                participantsOf(registrations),
-                sessionsOf(eventId, now));
+                kpisOf(event, registrations, sessions.size()),
+                dayCountOf(event),
+                sessions,
+                statusBreakdownOf(registrations),
+                RegistrationTimeline.of(registrationTimes, now),
+                participantsOf(registrations));
     }
 
     // A period includes its start and excludes its end.
@@ -67,7 +72,7 @@ public class DashboardService {
         return Phase.ENDED;
     }
 
-    private Kpis kpisOf(Event event, List<EventRegistration> registrations) {
+    private Kpis kpisOf(Event event, List<EventRegistration> registrations, int sessionsCount) {
         int confirmed = countWithStatus(registrations, RegistrationStatus.CONFIRMED);
         int present = (int) registrations.stream()
                 .filter(registration -> registration.getStatus() == RegistrationStatus.CONFIRMED)
@@ -79,13 +84,12 @@ public class DashboardService {
                 capacity,
                 registrations.size(),
                 confirmed,
-                countWithStatus(registrations, RegistrationStatus.PENDING),
-                countWithStatus(registrations, RegistrationStatus.CANCELLED),
                 Math.max(capacity - confirmed, 0),
                 percentage(confirmed, capacity),
                 present,
                 confirmed - present,
-                percentage(present, confirmed));
+                percentage(present, confirmed),
+                sessionsCount);
     }
 
     private int countWithStatus(List<EventRegistration> registrations, RegistrationStatus status) {
@@ -98,20 +102,16 @@ public class DashboardService {
         return whole > 0 ? (int) Math.round(part * 100.0 / whole) : 0;
     }
 
-    private List<DayCount> countByDay(List<EventRegistration> registrations) {
-        // A TreeMap keeps the days in chronological order.
-        Map<LocalDate, Integer> counts = new TreeMap<>();
-        for (EventRegistration registration : registrations) {
-            counts.merge(registration.getRegisteredAt().toLocalDate(), 1, Integer::sum);
-        }
+    private StatusBreakdown statusBreakdownOf(List<EventRegistration> registrations) {
+        return new StatusBreakdown(
+                shareOf(registrations, RegistrationStatus.CONFIRMED),
+                shareOf(registrations, RegistrationStatus.PENDING),
+                shareOf(registrations, RegistrationStatus.CANCELLED));
+    }
 
-        List<DayCount> days = new ArrayList<>();
-        int total = 0;
-        for (Map.Entry<LocalDate, Integer> entry : counts.entrySet()) {
-            total += entry.getValue();
-            days.add(new DayCount(entry.getKey(), entry.getValue(), total));
-        }
-        return days;
+    private StatusShare shareOf(List<EventRegistration> registrations, RegistrationStatus status) {
+        int count = countWithStatus(registrations, status);
+        return new StatusShare(count, percentage(count, registrations.size()));
     }
 
     private List<ParticipantEntry> participantsOf(List<EventRegistration> registrations) {
@@ -131,20 +131,26 @@ public class DashboardService {
                 .toList();
     }
 
-    private List<SessionEntry> sessionsOf(Long eventId, LocalDateTime now) {
-        return scheduleItemRepository.findByEventIdOrderByStartsAtAsc(eventId).stream()
-                .map(item -> new SessionEntry(
-                        item.getId(),
-                        item.getTitle(),
-                        item.getStartsAt(),
-                        item.getEndsAt(),
-                        stateOf(item.getStartsAt(), item.getEndsAt(), now)))
+    // Calendar days the event covers. An end at exactly midnight does not add a day.
+    private int dayCountOf(Event event) {
+        LocalDate firstDay = event.getStartsAt().toLocalDate();
+        LocalDate lastDay = event.getEndsAt().minusNanos(1).toLocalDate();
+        return (int) Math.max(ChronoUnit.DAYS.between(firstDay, lastDay) + 1, 1);
+    }
+
+    private List<SessionEntry> sessionsOf(Event event) {
+        LocalDate firstDay = event.getStartsAt().toLocalDate();
+        return scheduleItemRepository.findByEventIdOrderByStartsAtAsc(event.getId()).stream()
+                .map(item -> sessionEntry(item, firstDay))
                 .toList();
     }
 
-    private SessionState stateOf(LocalDateTime startsAt, LocalDateTime endsAt, LocalDateTime now) {
-        if (now.isBefore(startsAt)) return SessionState.UPCOMING;
-        if (now.isBefore(endsAt)) return SessionState.CURRENT;
-        return SessionState.PAST;
+    // A session that runs past midnight belongs to the day it starts.
+    private SessionEntry sessionEntry(ScheduleItem item, LocalDate firstDay) {
+        return new SessionEntry(
+                item.getId(),
+                item.getTitle(),
+                (int) ChronoUnit.DAYS.between(firstDay, item.getStartsAt().toLocalDate()) + 1,
+                Duration.between(item.getStartsAt(), item.getEndsAt()).toMinutes());
     }
 }
