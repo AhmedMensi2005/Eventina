@@ -3,7 +3,7 @@
 
 import { useState } from "react";
 
-import EventModel from "./eventmodel";
+import EventModel from "./EventModel";
 import { eventService } from "@/services/event.service";
 import type { Event } from "@/types/event";
 

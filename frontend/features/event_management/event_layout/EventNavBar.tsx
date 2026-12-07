@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 
 "use client";
 
@@ -10,26 +9,10 @@ import styles from "./EventNavBar.module.css";
 
 const tabs = [
   { label: "Contexte", slug: "contexte" },
-  { label: "Join", slug: "join-form" },
-  { label: "Planning", slug: "planning" },
-=======
-"use client"; 
-
-import Link from "next/link"; 
-import { useEffect, useState } from "react";
-import { eventService } from "@/services/event.service";
-import type { Event } from "@/types/event";
-import { useParams, usePathname } from "next/navigation";
-import styles from "./EventNavBar.module.css"; 
-
-const tabs = [
-  { label: "Dashboard", slug: "dashboard" },
-  { label: "Description", slug: "description" },
-  { label: "Context", slug: "contexte" },
-  { label: "Schedule", slug: "planning" },
   { label: "Join Form", slug: "join-form" },
+  { label: "Planning", slug: "planning" },
+  { label: "Dashboard", slug: "dashboard" },
   { label: "Participants", slug: "participants" },
->>>>>>> main
 ];
 
 function formatDate(date: string) {
@@ -73,7 +56,7 @@ export default function EventNavBar() {
   if (loading) {
     return (
       <header className={styles.header}>
-        <p>Chargement de l'événement...</p>
+        <p>Chargement de l&apos;événement...</p>
       </header>
     );
   }
@@ -90,28 +73,6 @@ export default function EventNavBar() {
     );
   }
 
-  const [event, setEvent] = useState<Event | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    eventService
-      .getEventById(Number(params.id))
-      .then((data) => {
-        if (active) setEvent(data);
-      })
-      .catch(() => {
-        if (active) setEvent(null);
-      });
-    return () => {
-      active = false;
-    };
-  }, [params.id]);
-
-  const date = event
-    ? new Date(event.startsAt).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })
-    : "—";
-  const hours = event ? `${event.startsAt.slice(11, 16)} – ${event.endsAt.slice(11, 16)}` : "—";
-
   return (
     <header className={styles.header}>
       <Link href="/admin/events" className={styles.backLink}>
@@ -119,44 +80,44 @@ export default function EventNavBar() {
       </Link>
 
       <div className={styles.eventInfo}>
-<<<<<<< HEAD
         <span className={styles.category}>
           {event.categorie}
         </span>
-=======
-        <span className={styles.category}>{event?.categorie}</span>
->>>>>>> main
 
         <span className={styles.status}>
           <span className={styles.statusDot} />
-          {event?.status}
+          {event.status}
         </span>
       </div>
 
-   
-      <h1 className={styles.title}>{event?.title ?? "Event"}</h1>
+      <h1 className={styles.title}>{event.title}</h1>
 
       <div className={styles.metadata}>
         <div className={styles.metadataItem}>
           <span className={styles.metadataLabel}>DATE</span>
-          <span className={styles.metadataValue}>{date}</span>
-        </div>
-
-  
-        <div className={styles.metadataItem}>
-          <span className={styles.metadataLabel}>HOURS</span>
-          <span className={styles.metadataValue}>{hours}</span>
-        </div>
-
-        <div className={styles.metadataItem}>
-          <span className={styles.metadataLabel}>LOCATION</span>
-          <span className={styles.metadataValue}>{event?.location ?? "—"}</span>
-        </div>
-
-        <div className={styles.metadataItem}>
-          <span className={styles.metadataLabel}>CAPACITY</span>
           <span className={styles.metadataValue}>
-            {event?.capacity ?? "—"} seats
+            {formatDate(event.startsAt)}
+          </span>
+        </div>
+
+        <div className={styles.metadataItem}>
+          <span className={styles.metadataLabel}>HORAIRES</span>
+          <span className={styles.metadataValue}>
+            {formatTime(event.startsAt)} – {formatTime(event.endsAt)}
+          </span>
+        </div>
+
+        <div className={styles.metadataItem}>
+          <span className={styles.metadataLabel}>LIEU</span>
+          <span className={styles.metadataValue}>
+            {event.location || "Non précisé"}
+          </span>
+        </div>
+
+        <div className={styles.metadataItem}>
+          <span className={styles.metadataLabel}>CAPACITÉ</span>
+          <span className={styles.metadataValue}>
+            {event.capacity} places
           </span>
         </div>
       </div>

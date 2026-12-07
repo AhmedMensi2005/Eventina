@@ -21,24 +21,23 @@ afterEach(() => {
   else process.env.NEXT_PUBLIC_JOIN_USE_MOCKS = originalMockMode;
 });
 
-test("real forms use event questions, without requesting a nonexistent join-forum endpoint", async () => {
+test("real forms load the event's join forum and its questions", async () => {
   const urls: string[] = [];
+  const forum = { id: 5, title: "Join us", event: { id: 42 } };
   api.defaults.adapter = async (config) => {
     urls.push(config.url ?? "");
-    assert.equal(config.url, "/questions/event/42");
     return {
-      data: [{ id: 7, content: "Why attend?", type: "EVENT_SPECIFIC", event: { id: 42 } }],
+      data: config.url === "/join-forums/event/42" ? forum :
+        [{ id: 7, content: "Why attend?", type: "EVENT_SPECIFIC", event: { id: 42 } }],
       status: 200, statusText: "OK", headers: {}, config,
     };
   };
 
-  assert.deepEqual(await getJoinForumByEvent(42), {
-    id: 42, title: "Registration form", event: { id: 42 },
-  });
+  assert.deepEqual(await getJoinForumByEvent(42), forum);
   const questions = await getQuestionsByEvent(42);
   assert.equal(questions[0].id, 7);
   assert.equal(questions[0].required, true);
-  assert.deepEqual(urls, ["/questions/event/42"]);
+  assert.deepEqual(urls, ["/join-forums/event/42", "/questions/event/42"]);
 });
 
 test("real submission uses authenticated registration and the backend's returned registration ID", async () => {

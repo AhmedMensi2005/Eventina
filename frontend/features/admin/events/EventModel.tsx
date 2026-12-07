@@ -918,6 +918,7 @@ export default function EventModel({
 
             {step < 3 ? (
               <button
+                key="continue"
                 type="button"
                 className={styles.submitButton}
                 onClick={goToNextStep}
@@ -928,6 +929,7 @@ export default function EventModel({
               </button>
             ) : (
               <button
+                key="create"
                 type="submit"
                 className={styles.submitButton}
                 disabled={isSubmitting}
