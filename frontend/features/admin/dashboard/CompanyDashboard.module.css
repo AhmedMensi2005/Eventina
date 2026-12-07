@@ -1,0 +1,33 @@
+/* The top padding clears the fixed navbar. */
+.page { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; padding: calc(var(--space-8) + var(--space-3)) var(--space-4) var(--space-4); }
+.heading { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.title { font-size: 44px; line-height: 48px; }
+.muted { margin: 0; color: var(--color-muted); font-size: 13px; }
+.warning { margin: 0; padding: var(--space-2); background: var(--color-surface-alt); border: 1px solid var(--color-danger); border-radius: var(--radius-card); color: var(--color-danger); }
+
+.kpiGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--space-2); }
+
+.card { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; padding: var(--space-3); background: var(--color-surface); border: var(--border-default); border-radius: var(--radius-card); }
+/* Cards of a row sit side by side and stack when there is no room. */
+.row { display: flex; flex-wrap: wrap; align-items: stretch; gap: var(--space-2); }
+.row > .card { flex: 1 1 300px; }
+.row > .wide { flex: 2 1 460px; }
+.row > .half { flex: 1 1 420px; }
+.cardHeader { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+.control { min-height: 44px; padding: 0 12px; border: var(--border-default); border-radius: var(--radius-control); background: var(--color-bg); color: var(--color-text); font: inherit; font-size: 13px; cursor: pointer; }
+button.control { align-self: flex-start; }
+
+.tableWrapper { overflow-x: auto; }
+.table { width: 100%; min-width: 720px; border-collapse: collapse; font-size: 13px; }
+.table th { padding: var(--space-1); text-align: left; }
+.table td { padding: 12px var(--space-1); border-top: var(--border-default); text-align: left; }
+.table td.name { font-weight: 600; }
+.pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; background: var(--color-surface-alt); border-radius: var(--radius-pill); font-size: 12px; font-weight: 500; }
+.dot { width: 7px; height: 7px; border: var(--border-default); border-radius: var(--radius-pill); }
+.seats { display: flex; align-items: center; gap: 10px; }
+.track { width: 120px; height: 8px; background: var(--color-surface-alt); border-radius: var(--radius-pill); }
+.fill { height: 8px; background: var(--color-primary); border-radius: var(--radius-pill); }
+
+@media (max-width: 48rem) {
+  .page { padding: calc(var(--space-8) + var(--space-2)) var(--space-2) var(--space-2); }
+}

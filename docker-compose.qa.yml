@@ -1,0 +1,69 @@
+# Isolated local QA stack. Never reads .env or connects to an external SMTP server.
+name: eventina-ticket-qa
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: eventina_qa
+      POSTGRES_USER: eventina_qa
+      POSTGRES_PASSWORD: local-qa-only
+    volumes:
+      - qa_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U eventina_qa -d eventina_qa"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  mailpit:
+    image: axllent/mailpit:latest
+    environment:
+      MP_DATABASE: /data/mailpit.db
+    volumes:
+      - qa_mailpit_data:/data
+    ports:
+      - "127.0.0.1:8125:8025"
+  backend:
+    build: ./backend
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/${EVENTINA_QA_DATABASE:-eventina_qa}
+      DB_USERNAME: eventina_qa
+      DB_PASSWORD: local-qa-only
+      # Public test-only signing key. This stack is bound to loopback.
+      JWT_SECRET: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+      ACCEPTANCE_EMAIL_ENABLED: "true"
+      MAIL_FROM: tickets@eventina.test
+      FRONTEND_BASE_URL: http://localhost:3100
+      CORS_ALLOWED_ORIGINS: http://localhost:3100
+      TICKET_PAGE_PATH: /ticket
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      SMTP_AUTH: "false"
+      SMTP_STARTTLS: "false"
+      ACCEPTANCE_EMAIL_POLL_INTERVAL: PT2S
+      ACCEPTANCE_EMAIL_RETRY_DELAY: PT5S
+      ACCEPTANCE_EMAIL_MAX_ATTEMPTS: "5"
+    ports:
+      - "127.0.0.1:8180:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_API_URL: /api/backend
+    environment:
+      NEXT_PUBLIC_API_URL: /api/backend
+      NEXT_PUBLIC_JOIN_USE_MOCKS: "false"
+      NEXT_PUBLIC_TICKET_USE_MOCKS: "false"
+      BACKEND_URL: http://backend:8080
+    command: ["sh", "-c", "npm run build && npm run start -- --hostname 0.0.0.0"]
+    ports:
+      - "127.0.0.1:3100:3000"
+    depends_on:
+      - backend
+volumes:
+  qa_postgres_data:
+  qa_mailpit_data:

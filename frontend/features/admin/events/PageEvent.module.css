@@ -1,0 +1,135 @@
+
+.eventsPage {
+  min-height: calc(100vh - 52px);
+  padding: var(--space-3);
+  background-color: var(--color-bg);
+  color: var(--color-text);
+}
+
+/* En-tête */
+
+.pageHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+
+.heading {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.eyebrow {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+
+.pageTitle {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 32px;
+  font-weight: 400;
+  color: var(--color-primary);
+}
+
+.pageDescription {
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-muted);
+}
+
+/* Barre des filtres */
+
+.eventsToolbar {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  margin-bottom: var(--space-3);
+}
+
+/* Section événements */
+
+.section {
+  margin-top: var(--space-3);
+}
+
+.sectionLabel {
+  margin: 0 0 var(--space-2);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+
+/* Grille */
+
+.eventsGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+/* États */
+
+.loading {
+  padding: var(--space-4);
+  text-align: center;
+  color: var(--color-muted);
+  font-size: 13px;
+}
+
+/* Pied de page */
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+  padding-top: var(--space-2);
+  border-top: var(--border-default);
+  color: var(--color-muted);
+  font-size: 11px;
+}
+
+/* Responsive */
+
+@media (max-width: 1000px) {
+  .eventsGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 650px) {
+  .eventsPage {
+    padding: var(--space-2);
+  }
+
+  .pageHeader {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin-bottom: var(--space-3);
+  }
+
+  .pageTitle {
+    font-size: 28px;
+  }
+
+  .eventsGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .footer {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

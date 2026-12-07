@@ -1,0 +1,38 @@
+
+.card {
+  width: 100%;
+  padding: 20px 18px;
+  background-color: #fffdfa;
+  border: 1px solid #eadccc;
+  border-radius: 9px;
+  box-sizing: border-box;
+}
+
+.title {
+  margin: 0 0 17px;
+  color: #70404c;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 19px;
+  font-weight: 400;
+}
+
+.description {
+  margin: 0;
+  color: #443a39;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+@media (max-width: 600px) {
+  .card {
+    padding: 17px 14px;
+  }
+
+  .title {
+    font-size: 17px;
+  }
+
+  .description {
+    font-size: 12px;
+  }
+}

@@ -1,4 +1,6 @@
-import AdminNavbar from "@/components/admin/navbar/AdminNavbar";
+
+import AdminNavbar from "@/features/admin/navbar/AdminNavbar";
+import ProtectedRoute from "@/features/auth/ProtectedRoute";
 
 export default function AdminLayout({
   children,
@@ -6,9 +8,9 @@ export default function AdminLayout({
   children: React.ReactNode;
 }) {
   return (
-    <>
+    <ProtectedRoute>
       <AdminNavbar />
       <main>{children}</main>
-    </>
+    </ProtectedRoute>
   );
 }

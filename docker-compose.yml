@@ -38,9 +38,26 @@ services:
     restart: always
 
     environment:
+      JWT_SECRET: ${JWT_SECRET}
       DB_URL: jdbc:postgresql://db:5432/${POSTGRES_DB}
       DB_USERNAME: ${POSTGRES_USER}
       DB_PASSWORD: ${POSTGRES_PASSWORD}
+      ACCEPTANCE_EMAIL_ENABLED: ${ACCEPTANCE_EMAIL_ENABLED:-false}
+      MAIL_FROM: ${MAIL_FROM:-no-reply@eventina.local}
+      FRONTEND_BASE_URL: ${FRONTEND_BASE_URL:-http://localhost:3000}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:3001}
+      TICKET_PAGE_PATH: ${TICKET_PAGE_PATH:-/ticket}
+      SMTP_HOST: ${SMTP_HOST:-localhost}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_AUTH: ${SMTP_AUTH:-true}
+      SMTP_STARTTLS: ${SMTP_STARTTLS:-true}
+      SMTP_SSL: ${SMTP_SSL:-false}
+      ACCEPTANCE_EMAIL_MAX_ATTEMPTS: ${ACCEPTANCE_EMAIL_MAX_ATTEMPTS:-5}
+      ACCEPTANCE_EMAIL_RETRY_DELAY: ${ACCEPTANCE_EMAIL_RETRY_DELAY:-PT1M}
+      ACCEPTANCE_EMAIL_POLL_INTERVAL: ${ACCEPTANCE_EMAIL_POLL_INTERVAL:-PT30S}
+      ACCEPTANCE_EMAIL_BATCH_SIZE: ${ACCEPTANCE_EMAIL_BATCH_SIZE:-20}
 
     ports:
       - "8080:8080"
@@ -55,13 +72,17 @@ services:
       context: ./frontend
       dockerfile: Dockerfile
       args:
-        NEXT_PUBLIC_API_URL: http://localhost:8080
+        NEXT_PUBLIC_API_URL: /api/backend
 
     container_name: Eventina-frontend
     restart: always
 
     environment:
       WATCHPACK_POLLING: "true"
+      NEXT_PUBLIC_API_URL: /api/backend
+      BACKEND_URL: http://backend:8080
+      NEXT_PUBLIC_TICKET_USE_MOCKS: "false"
+      NEXT_PUBLIC_JOIN_USE_MOCKS: "false"
 
     ports:
       - "3000:3000"
