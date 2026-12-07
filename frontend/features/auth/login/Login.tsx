@@ -4,6 +4,7 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { isAxiosError } from "axios";
 
 import AuthField from "../components/AuthField";
 import GoogleButton from "../components/GoogleButton";
@@ -38,31 +39,27 @@ export default function Login() {
 
     try {
       setLoading(true);
-      const response = await login({
+      await login({
         email,
         password,
       });
 
-      // JWT is already stored by auth.service.ts.
-      // You can access the authenticated user here.
-      const user = response.user;
+      const returnTo = new URLSearchParams(window.location.search).get("returnTo");
+      // Only ticket paths can override the existing post-login destination.
+      router.push(returnTo && /^\/ticket\/[A-Za-z0-9_-]{1,2048}$/.test(returnTo)
+        ? returnTo : "/admin/events");
 
-      console.log("Authenticated user:", user);
-
-      // Redirect after successful login
-      router.push("/admin");
-
-    } catch (err: any) {
-      const status = err.response?.status;
+    } catch (err: unknown) {
+      const response = isAxiosError(err) ? err.response : undefined;
+      const status = response?.status;
       const message =
-        err.response?.data?.detail ||
-        err.response?.data?.message;
+        response?.data?.detail || response?.data?.message;
 
       if (status === 401) {
         setError("Invalid email or password.");
       } else if (status === 403) {
         setError("Your account does not have permission to sign in.");
-      } else if (!err.response) {
+      } else if (!response) {
         setError("Unable to connect to the server. Please try again.");
       } else {
         setError(message || "Login failed. Please try again.");

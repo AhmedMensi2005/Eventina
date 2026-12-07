@@ -1,5 +1,7 @@
 package com.example.backend.event;
 
+import java.util.Optional;
+
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import java.util.List;
@@ -8,4 +10,7 @@ public interface EventRepository extends JpaRepository<Event, Long>, JpaSpecific
     List<Event> findAllByStatusAndPrivacyOrderByStartsAtAsc(
             Event.EventStatus status,
             Event.Privacy privacy);
+    Optional<Event> findByTitle(String title);
+
+    List<Event> findByCompanyId(Long companyId);
 }

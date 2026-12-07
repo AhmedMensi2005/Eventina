@@ -1,7 +1,7 @@
-
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 
 import EventCard from "./EventCard";
 import EmptyState from "@/components/shared/EmptyState/EmptyState";
@@ -21,6 +21,15 @@ import {
 import styles from "./PageEvent.module.css";
 
 export default function PageEvent() {
+  return (
+    <Suspense fallback={<p>Chargement des événements...</p>}>
+      <EventList />
+    </Suspense>
+  );
+}
+
+function EventList() {
+  const params = useSearchParams();
   // État des événements
   const [events, setEvents] = useState<Event[]>([]);
   const [allEvents, setAllEvents] = useState<Event[]>([]);
@@ -30,39 +39,26 @@ export default function PageEvent() {
   const [error, setError] = useState("");
 
   // État des filtres
-  const [activeTab, setActiveTab] =
-    useState<TabType>("ALL");
-
-  const [search, setSearch] = useState("");
-
-  const [dateFilter, setDateFilter] =
-    useState<DateFilterType>("ALL");
-
-  const [categoryFilter, setCategoryFilter] = useState("ALL");
-
-  // Date actuelle
-  const [today, setToday] = useState<Date | null>(null);
-  const [filtersReady, setFiltersReady] = useState(false);
-
-  // Initialiser les filtres depuis l'URL pour conserver l'état au rechargement.
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
+  const [activeTab, setActiveTab] = useState<TabType>(() => {
     const tab = params.get("tab");
+    return tab === "UPCOMING" || tab === "DRAFT" || tab === "PAST" ? tab : "ALL";
+  });
+
+  const [search, setSearch] = useState(() => params.get("search") ?? "");
+
+  const [dateFilter, setDateFilter] = useState<DateFilterType>(() => {
     const date = params.get("date");
+    return date === "THIS_MONTH" || date === "UPCOMING" || date === "PAST" ? date : "ALL";
+  });
+
+  const [categoryFilter, setCategoryFilter] = useState(() => params.get("category") ?? "ALL");
+
+  // Initialize once, instead of updating state from a mount effect.
+  const [today] = useState(() => {
     const currentDate = new Date();
     currentDate.setHours(0, 0, 0, 0);
-
-    setToday(currentDate);
-    setSearch(params.get("search") ?? "");
-    setCategoryFilter(params.get("category") ?? "ALL");
-    if (tab === "UPCOMING" || tab === "DRAFT" || tab === "PAST") {
-      setActiveTab(tab);
-    }
-    if (date === "THIS_MONTH" || date === "UPCOMING" || date === "PAST") {
-      setDateFilter(date);
-    }
-    setFiltersReady(true);
-  }, []);
+    return currentDate;
+  });
 
   // Garder les compteurs globaux indépendants de la recherche active.
   useEffect(() => {
@@ -84,8 +80,6 @@ export default function PageEvent() {
 
   // Mettre à jour l'URL et charger les résultats filtrés depuis le backend.
   useEffect(() => {
-    if (!filtersReady || !today) return;
-
     const urlParams = new URLSearchParams();
     if (search.trim()) urlParams.set("search", search.trim());
     if (categoryFilter !== "ALL") urlParams.set("category", categoryFilter);
@@ -145,7 +139,7 @@ export default function PageEvent() {
       isCurrentRequest = false;
       window.clearTimeout(timer);
     };
-  }, [filtersReady, today, search, categoryFilter, activeTab, dateFilter]);
+  }, [today, search, categoryFilter, activeTab, dateFilter]);
 
   // AJOUT D'UN NOUVEL ÉVÉNEMENT
   const handleEventCreated = (newEvent: Event) => {

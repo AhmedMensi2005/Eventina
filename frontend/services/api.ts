@@ -1,17 +1,22 @@
 import axios from "axios";
 
 const api = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080",
+  baseURL: process.env.NEXT_PUBLIC_API_URL,
   headers: {
     "Content-Type": "application/json",
   },
   timeout: 10000,
 });
 
-// Attach JWT token to requests
+// Credential-based authentication must not inherit an old session.
 api.interceptors.request.use(
   (config) => {
-    if (typeof window !== "undefined") {
+    const endpoint = (config.url ?? "").split("?")[0];
+    const isPublicAuth = endpoint === "/api/auth/login" || endpoint === "/api/auth/register";
+
+    if (isPublicAuth) {
+      config.headers.delete("Authorization");
+    } else if (typeof window !== "undefined") {
       const token = localStorage.getItem("access_token");
 
       if (token) {

@@ -1,3 +1,2 @@
-import ContextIntroduction from "./ContextIntroduction";
-import ContextWhyMeet from "./ContextWhyMeet";
-import ContextObjectives from "./ContextObjectives";
+// Reserved for the composed event details view.
+export {};

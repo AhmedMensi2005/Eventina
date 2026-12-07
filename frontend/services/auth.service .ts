@@ -83,7 +83,7 @@ export const getCurrentUser = async (): Promise<UserResponse> => {
 // LOGOUT
 // =============================
 
-export const logout = (): void => {
+export const logout = (navigate: (path: string) => void): void => {
   localStorage.removeItem("access_token");
-  window.location.href = "/login";
+  navigate("/login");
 };

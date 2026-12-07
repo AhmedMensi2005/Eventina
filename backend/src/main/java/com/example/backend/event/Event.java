@@ -3,15 +3,24 @@ package com.example.backend.event;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.CascadeType;
+import com.example.backend.company.Company;
+import com.example.backend.user.Manager;
+import com.example.backend.user.Organizer;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinTable;
+import jakarta.persistence.ManyToMany;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
 import java.time.LocalDateTime;
@@ -79,6 +88,22 @@ public class Event {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private Privacy privacy = Privacy.PUBLIC;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "manager_id")
+    private Manager manager;
+
+    @ManyToMany
+    @JoinTable(
+        name = "event_organizers",
+        joinColumns = @JoinColumn(name = "event_id"),
+        inverseJoinColumns = @JoinColumn(name = "organizer_id")
+    )
+    private List<Organizer> organizers = new ArrayList<>();
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "company_id", nullable = false)
+    private Company company;
 
     public Event() {
     }
@@ -275,5 +300,64 @@ public class Event {
 
     public void setPrivacy(Privacy privacy) {
         this.privacy = privacy;
+    }
+
+    public Manager getManager() {
+        return manager;
+    }
+
+    public void setManager(Manager manager) {
+        this.manager = manager;
+    }
+
+    public  List<Organizer> getOrganizers() {
+        return organizers;
+    }
+
+    public void setOrganizers(List<Organizer> organizers) {
+        this.organizers = organizers;
+    }
+
+    public void addOrganizer(Organizer organizer) {
+        if (organizer != null && !organizers.contains(organizer)) {
+            organizers.add(organizer);
+
+            if (!organizer.getEvents().contains(this)) {
+                organizer.getEvents().add(this);
+            }
+        }
+    }
+
+    public void removeOrganizer(Organizer organizer) {
+        if (organizer != null && organizers.remove(organizer)) {
+            organizer.getEvents().remove(this);
+        }
+    }
+
+    public void clearOrganizers() {
+        for (Organizer organizer : new ArrayList<>(organizers)) {
+            removeOrganizer(organizer);
+        }
+    }
+
+    public Company getCompany() {
+        return company;
+    }
+
+    public void setCompany(Company company) {
+        if (this.company == company) {
+            return;
+        }
+
+        Company oldCompany = this.company;
+        this.company = company;
+
+        if (oldCompany != null) {
+            oldCompany.getEvents().remove(this);
+        }
+
+        if (company != null && !company.getEvents().contains(this)) {
+            company.getEvents().add(this);
+        }
     }
 }

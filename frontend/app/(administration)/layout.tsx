@@ -1,5 +1,4 @@
 
-import { Suspense } from "react";
 import AdminNavbar from "@/features/admin/navbar/AdminNavbar";
 import ProtectedRoute from "@/features/auth/ProtectedRoute";
 

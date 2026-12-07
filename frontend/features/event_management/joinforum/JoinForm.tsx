@@ -6,10 +6,9 @@ import { useCallback, useEffect, useState } from "react";
 import {
   getJoinForumByEvent,
   getQuestionsByEvent,
-  submitRegistrationAnswers,
+  submitEventRegistration,
   type JoinQuestionDraft,
   type JoinForum,
-  toJoinQuestionDraft,
 } from "@/services/joinForm.service";
 
 import ForumEditor from "./ForumEditor";
@@ -21,8 +20,6 @@ interface JoinFormProps {
 
 type AnswerValue = string | string[];
 
-const TEST_REGISTRATION_ID = 1; // Temporary: replace with the real registration ID later.
-
 export default function JoinForm({ eventId }: JoinFormProps) {
   const [forum, setForum] = useState<JoinForum | null>(null);
   const [questions, setQuestions] = useState<JoinQuestionDraft[]>([]);
@@ -31,6 +28,7 @@ export default function JoinForm({ eventId }: JoinFormProps) {
   const [answers, setAnswers] = useState<Record<number, AnswerValue>>({});
 
   const [loading, setLoading] = useState(true);
+  const [loadedEventId, setLoadedEventId] = useState<number | null>(null);
   const [loadError, setLoadError] = useState("");
   const [submitError, setSubmitError] = useState("");
   const [success, setSuccess] = useState("");
@@ -39,35 +37,25 @@ export default function JoinForm({ eventId }: JoinFormProps) {
   const [isEditing, setIsEditing] = useState(false);
 
   // Load the join form and its questions.
-  const fetchJoinForm = useCallback(async () => {
-    try {
-      setLoading(true);
-      setLoadError("");
-
-      const [forumData, questionsData] = await Promise.all([
+  const fetchJoinForm = useCallback(() => {
+    return Promise.all([
         getJoinForumByEvent(eventId),
         getQuestionsByEvent(eventId),
-      ]);
-
-      const configuredQuestions = questionsData.map((question, index) =>
-        toJoinQuestionDraft(question, index)
-      );
-
+      ]).then(([forumData, questionsData]) => {
       setForum(forumData);
-      setQuestions(configuredQuestions);
-      setDraftQuestions(configuredQuestions);
-    } catch (err) {
-      console.error("Failed to load join form:", err);
+      setLoadError("");
+      setQuestions(questionsData);
+      setDraftQuestions(questionsData);
+    }).catch(() => {
       setLoadError("Unable to load the join form. Please try again.");
-    } finally {
+    }).finally(() => {
+      setLoadedEventId(eventId);
       setLoading(false);
-    }
+    });
   }, [eventId]);
 
   useEffect(() => {
     if (!eventId || Number.isNaN(eventId)) {
-      setLoading(false);
-      setLoadError("Invalid event ID.");
       return;
     }
 
@@ -160,14 +148,13 @@ export default function JoinForm({ eventId }: JoinFormProps) {
         };
       });
 
-      await submitRegistrationAnswers(
-        TEST_REGISTRATION_ID,
+      await submitEventRegistration(
+        eventId,
         answerList
       );
 
       setSuccess("Your answers have been submitted successfully!");
-    } catch (err) {
-      console.error("Failed to submit answers:", err);
+    } catch {
       setSubmitError(
         "Failed to submit your answers. Please try again."
       );
@@ -344,7 +331,11 @@ export default function JoinForm({ eventId }: JoinFormProps) {
     }
   };
 
-  if (loading) {
+  if (!eventId || Number.isNaN(eventId)) {
+    return <main className={styles.container}><p className={styles.error}>Invalid event ID.</p></main>;
+  }
+
+  if (loading || loadedEventId !== eventId) {
     return (
       <main className={styles.container}>
         <p>Loading join form...</p>
@@ -359,7 +350,7 @@ export default function JoinForm({ eventId }: JoinFormProps) {
 
         <button
           type="button"
-          onClick={() => void fetchJoinForm()}
+          onClick={() => { setLoading(true); setLoadError(""); void fetchJoinForm(); }}
         >
           Try again
         </button>

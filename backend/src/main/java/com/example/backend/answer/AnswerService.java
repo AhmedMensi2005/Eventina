@@ -8,6 +8,11 @@ import java.util.Set;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 import com.example.backend.question.Question;
 import com.example.backend.question.QuestionRepository;
@@ -25,38 +30,78 @@ public class AnswerService {
             AnswerRepository answerRepository,
             QuestionRepository questionRepository,
             RegistrationRepository registrationRepository) {
+
         this.answerRepository = answerRepository;
         this.questionRepository = questionRepository;
         this.registrationRepository = registrationRepository;
     }
 
+    // Submit or update participant answers
     @Transactional
+    @PreAuthorize("isAuthenticated()")
     public List<Answer> submitAnswers(
             Long registrationId,
             List<AnswerRequest> requests) {
 
+        // 1. Verify registration exists
         EventRegistration registration =
             registrationRepository.findById(registrationId)
-                .orElseThrow(() ->
-                    new IllegalArgumentException("Registration not found."));
+                .orElseThrow(() -> new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Registration not found."
+                ));
+
+        // 2. Validate submitted answers
+        if (requests == null) {
+            throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST,
+                "Answers are required."
+            );
+        }
+
+        var authentication = SecurityContextHolder.getContext().getAuthentication();
+        boolean staff = authentication.getAuthorities().stream().anyMatch(authority ->
+            authority.getAuthority().equals("ROLE_ORGANIZER") || authority.getAuthority().equals("ROLE_ADMIN"));
+        if (!staff && !registration.getUser().getEmail().equalsIgnoreCase(authentication.getName())) {
+            throw new AccessDeniedException("You can only submit answers for your own registration");
+        }
 
         Set<Long> questionIds = new HashSet<>();
         List<Answer> answers = new ArrayList<>();
 
+        // 3. Process each answer
         for (AnswerRequest request : requests) {
 
-            if (request.getQuestionId() == null ||
+            if (request == null || request.getContent() == null || request.getQuestionId() == null ||
                 !questionIds.add(request.getQuestionId())) {
-                throw new IllegalArgumentException(
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "Invalid or duplicate question in submission.");
             }
 
+            // 4. Verify question exists
             Question question = questionRepository
                 .findById(request.getQuestionId())
-                .orElseThrow(() ->
-                    new IllegalArgumentException("Question not found."));
+                .orElseThrow(() -> new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Question not found."
+                ));
 
-            // Check whether this registration already has an answer.
+            // 5. Validate question belongs to this event
+            if (question.getType() == Question.QuestionType.EVENT_SPECIFIC) {
+
+                if (question.getEvent() == null ||
+                    question.getEvent().getId() == null ||
+                    !question.getEvent().getId()
+                        .equals(registration.getEvent().getId())) {
+
+                    throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "This question does not belong to the registered event."
+                    );
+                }
+            }
+
+            // 6. Update existing answer or create a new one
             Answer answer = answerRepository
                 .findByRegistrationIdAndQuestionId(
                     registrationId,
@@ -64,7 +109,6 @@ public class AnswerService {
                 )
                 .orElseGet(Answer::new);
 
-            // Create or update the answer.
             answer.setRegistration(registration);
             answer.setQuestion(question);
             answer.setContent(request.getContent());
@@ -72,6 +116,33 @@ public class AnswerService {
             answers.add(answer);
         }
 
+        // 7. Save all answers
         return answerRepository.saveAll(answers);
+    }
+
+    // Retrieve answers for a participant registration
+    @Transactional(readOnly = true)
+    @PreAuthorize("isAuthenticated()")
+    public List<AnswerResponse> getAnswersByRegistration(
+            Long registrationId) {
+
+        // 1. Verify registration exists
+        if (!registrationRepository.existsById(registrationId)) {
+            throw new ResponseStatusException(
+                HttpStatus.NOT_FOUND,
+                "Registration not found."
+            );
+        }
+
+        // 2. Retrieve and map answers
+        return answerRepository.findByRegistrationIdOrderByIdAsc(registrationId)
+            .stream()
+            .map(answer -> new AnswerResponse(
+                answer.getQuestion().getId(),
+                answer.getQuestion().getContent(),
+                answer.getQuestion().getType().name(),
+                answer.getContent()
+            ))
+            .toList();
     }
 }

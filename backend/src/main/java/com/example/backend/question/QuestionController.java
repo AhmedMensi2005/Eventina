@@ -16,29 +16,29 @@ public class QuestionController {
     }
 
     @GetMapping
-    public List<Question> findAll() {
-        return service.findAll();
+    public List<QuestionResponse> findAll() {
+        return service.findAll().stream().map(QuestionResponse::from).toList();
     }
 
     @GetMapping("/{id}")
-    public Question findById(@PathVariable Long id) {
-        return service.findById(id);
+    public QuestionResponse findById(@PathVariable Long id) {
+        return QuestionResponse.from(service.findById(id));
     }
 
     @GetMapping("/event/{eventId}")
-    public List<Question> findByEvent(@PathVariable Long eventId) {
-        return service.findByEvent(eventId);
+    public List<QuestionResponse> findByEvent(@PathVariable Long eventId) {
+        return service.findByEvent(eventId).stream().map(QuestionResponse::from).toList();
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public Question create(@RequestBody Question question) {
-        return service.create(question);
+    public QuestionResponse create(@RequestBody Question question) {
+        return QuestionResponse.from(service.create(question));
     }
 
     @PutMapping("/{id}")
-    public Question update(@PathVariable Long id, @RequestBody Question question) {
-        return service.update(id, question);
+    public QuestionResponse update(@PathVariable Long id, @RequestBody Question question) {
+        return QuestionResponse.from(service.update(id, question));
     }
 
     @DeleteMapping("/{id}")
