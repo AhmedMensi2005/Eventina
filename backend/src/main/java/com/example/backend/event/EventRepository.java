@@ -11,4 +11,6 @@ public interface EventRepository extends JpaRepository<Event, Long>, JpaSpecific
             Event.EventStatus status,
             Event.Privacy privacy);
     Optional<Event> findByTitle(String title);
+
+    List<Event> findByCompanyId(Long companyId);
 }

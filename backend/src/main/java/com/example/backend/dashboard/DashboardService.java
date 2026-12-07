@@ -98,7 +98,7 @@ public class DashboardService {
                 .count();
     }
 
-    private int percentage(int part, int whole) {
+    static int percentage(int part, int whole) {
         return whole > 0 ? (int) Math.round(part * 100.0 / whole) : 0;
     }
 
