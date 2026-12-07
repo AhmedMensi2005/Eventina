@@ -1,4 +1,4 @@
-"use client";
+export const instant = false;
 
 import { Suspense, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";

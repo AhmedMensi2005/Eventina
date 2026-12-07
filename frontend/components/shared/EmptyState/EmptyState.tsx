@@ -1,10 +1,16 @@
 type EmptyStateProps = {
-  onReset: () => void;
+  title?: string;
+  description?: string;
+  onReset?: () => void;
 };
 
 import styles from "./EmptyState.module.css";
 
-export default function EmptyState({ onReset }: EmptyStateProps) {
+export default function EmptyState({
+  title = "Aucun événement trouvé",
+  description = "Essayez un autre mot-clé ou réinitialisez vos filtres pour découvrir de nouvelles rencontres.",
+  onReset,
+}: EmptyStateProps) {
   return (
     <div className={styles.container}>
       <div className={styles.iconContainer}>
@@ -29,22 +35,19 @@ export default function EmptyState({ onReset }: EmptyStateProps) {
         </svg>
       </div>
 
-      <h2 className={styles.title}>
-        Aucun événement trouvé
-      </h2>
+      <h2 className={styles.title}>{title}</h2>
 
-      <p className={styles.description}>
-        Essayez un autre mot-clé ou réinitialisez vos filtres
-        pour découvrir de nouvelles rencontres.
-      </p>
+      <p className={styles.description}>{description}</p>
 
-      <button
-        type="button"
-        className={styles.resetButton}
-        onClick={onReset}
-      >
-        Réinitialiser les filtres
-      </button>
+      {onReset && (
+        <button
+          type="button"
+          className={styles.resetButton}
+          onClick={onReset}
+        >
+          Réinitialiser les filtres
+        </button>
+      )}
     </div>
   );
 }

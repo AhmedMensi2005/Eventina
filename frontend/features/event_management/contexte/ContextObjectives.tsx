@@ -1,47 +1,43 @@
 
+import type { EventObjective } from "@/types/event";
 import styles from "./ContextObjectives.module.css";
-
-type Objective = {
-  title: string;
-  description: string;
-};
 
 type ContextObjectivesProps = {
   title?: string;
-  objectives?: Objective[];
+  objectives: EventObjective[] | null;
 };
 
-const defaultObjectives: Objective[] = [
-  {
-    title: "Se rencontrer",
-    description:
-      "Faire connaissance avec les membres de la communauté.",
-  },
-  {
-    title: "S’inspirer",
-    description:
-      "Partager ses expériences et découvrir d’autres regards.",
-  },
-  {
-    title: "Construire des liens",
-    description:
-      "Identifier des envies communes pour la suite.",
-  },
-];
-
 export default function ContextObjectives({
-  title = "Trois objectifs pour cette soirée",
-  objectives = defaultObjectives,
+  title = "Les objectifs de cette rencontre",
+  objectives,
 }: ContextObjectivesProps) {
+  // Protection contre une réponse API qui n'est pas un tableau.
+  const safeObjectives = Array.isArray(objectives)
+    ? objectives
+    : [];
+
+  const visibleObjectives = safeObjectives.filter(
+    (objective) =>
+      objective &&
+      typeof objective.title === "string" &&
+      objective.title.trim() &&
+      typeof objective.description === "string" &&
+      objective.description.trim()
+  );
+
+  if (visibleObjectives.length === 0) {
+    return null;
+  }
+
   return (
     <section className={styles.card}>
       <h2 className={styles.title}>{title}</h2>
 
       <div className={styles.objectives}>
-        {objectives.map((objective, index) => (
+        {visibleObjectives.map((objective, index) => (
           <article
             className={styles.objective}
-            key={`${index}-${objective.title}`}
+            key={objective.id ?? `${objective.title}-${index}`}
           >
             <span className={styles.number}>
               {String(index + 1).padStart(2, "0")}

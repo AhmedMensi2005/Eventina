@@ -1,3 +1,18 @@
+<<<<<<< HEAD
+
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+
+import { useEventDetails } from "./EventDetailsProvider";
+import styles from "./EventNavBar.module.css";
+
+const tabs = [
+  { label: "Contexte", slug: "contexte" },
+  { label: "Join", slug: "join-form" },
+  { label: "Planning", slug: "planning" },
+=======
 "use client"; 
 
 import Link from "next/link"; 
@@ -14,16 +29,66 @@ const tabs = [
   { label: "Schedule", slug: "planning" },
   { label: "Join Form", slug: "join-form" },
   { label: "Participants", slug: "participants" },
+>>>>>>> main
 ];
 
+function formatDate(date: string) {
+  if (!date) return "Non précisée";
+
+  const parsedDate = new Date(date);
+
+  if (Number.isNaN(parsedDate.getTime())) {
+    return "Non précisée";
+  }
+
+  return parsedDate.toLocaleDateString("fr-FR", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+}
+
+function formatTime(date: string) {
+  if (!date) return "--:--";
+
+  const parsedDate = new Date(date);
+
+  if (Number.isNaN(parsedDate.getTime())) {
+    return "--:--";
+  }
+
+  return parsedDate.toLocaleTimeString("fr-FR", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
 export default function EventNavBar() {
- 
   const pathname = usePathname();
+  const { event, eventId, loading, error } = useEventDetails();
 
-  
-  const params = useParams<{ id: string }>();
+  const basePath = `/admin/events/${eventId}`;
 
-  const basePath = `/admin/events/${params.id}`;
+  if (loading) {
+    return (
+      <header className={styles.header}>
+        <p>Chargement de l'événement...</p>
+      </header>
+    );
+  }
+
+  if (error || !event) {
+    return (
+      <header className={styles.header}>
+        <p>{error || "Événement introuvable."}</p>
+
+        <Link href="/admin/events" className={styles.backLink}>
+          ← Tous les événements
+        </Link>
+      </header>
+    );
+  }
 
   const [event, setEvent] = useState<Event | null>(null);
 
@@ -49,18 +114,20 @@ export default function EventNavBar() {
 
   return (
     <header className={styles.header}>
-
-      
       <Link href="/admin/events" className={styles.backLink}>
-        ← All events
+        ← Tous les événements
       </Link>
 
-   
       <div className={styles.eventInfo}>
+<<<<<<< HEAD
+        <span className={styles.category}>
+          {event.categorie}
+        </span>
+=======
         <span className={styles.category}>{event?.categorie}</span>
+>>>>>>> main
 
         <span className={styles.status}>
-       
           <span className={styles.statusDot} />
           {event?.status}
         </span>
@@ -69,9 +136,7 @@ export default function EventNavBar() {
    
       <h1 className={styles.title}>{event?.title ?? "Event"}</h1>
 
-      
       <div className={styles.metadata}>
-
         <div className={styles.metadataItem}>
           <span className={styles.metadataLabel}>DATE</span>
           <span className={styles.metadataValue}>{date}</span>
@@ -96,36 +161,22 @@ export default function EventNavBar() {
         </div>
       </div>
 
-   
       <nav className={styles.tabs}>
-
-        {/* Generate a Link for each tab using map() */}
         {tabs.map((tab) => {
-
-          // Build the tab URL 
           const href = `${basePath}/${tab.slug}`;
 
-          // Highlight Description default
-          const isDefaultDescription =
-            pathname === basePath && tab.slug === "description";
-
-          // Check if the current tab should be highlighted
           const active =
-            isDefaultDescription ||       // Default Description tab
-            pathname === href ||          // Exact URL match
-            pathname.startsWith(`${href}/`); // Nested page match
+            pathname === href ||
+            pathname.startsWith(`${href}/`);
 
           return (
             <Link
-              key={tab.slug} // Unique identifier for React's list rendering
-              href={href}    // Destination URL
-
-              // Apply activeTab  only when the tab is active
+              key={tab.slug}
+              href={href}
               className={`${styles.tab} ${
                 active ? styles.activeTab : ""
               }`}
             >
-             
               {tab.label}
             </Link>
           );
@@ -134,4 +185,3 @@ export default function EventNavBar() {
     </header>
   );
 }
-
