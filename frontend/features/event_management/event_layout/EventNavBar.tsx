@@ -25,6 +25,7 @@ const tabs = [
   { label: "Schedule", slug: "planning" },
   { label: "Join Form", slug: "join-form" },
   { label: "Participants", slug: "participants" },
+  { label: "Check-ins", slug: "check-ins" },
 ];
 
 export default function EventNavBar() {
@@ -35,6 +36,7 @@ export default function EventNavBar() {
   const params = useParams<{ id: string }>();
 
   const basePath = `/admin/events/${params.id}`;
+  const isCheckIns = pathname === `${basePath}/check-ins`;
 
   return (
     <header className={styles.header}>
@@ -45,7 +47,7 @@ export default function EventNavBar() {
       </Link>
 
    
-      <div className={styles.eventInfo}>
+      {!isCheckIns && <><div className={styles.eventInfo}>
         <span className={styles.category}>{event.category}</span>
 
         <span className={styles.status}>
@@ -86,6 +88,7 @@ export default function EventNavBar() {
       </div>
 
    
+      </>}
       <nav className={styles.tabs}>
 
         {/* Generate a Link for each tab using map() */}
