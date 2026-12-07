@@ -13,7 +13,10 @@ import type {
 } from "./EventFilters";
 
 import type { Event } from "@/types/event";
-import { eventService } from "@/services/event.service";
+import {
+  eventService,
+  type EventSearchParams,
+} from "@/services/event.service";
 
 import styles from "./PageEvent.module.css";
 
@@ -114,7 +117,7 @@ export default function PageEvent() {
       try {
         setLoading(true);
         setError("");
-        const criteria = {
+        const criteria: EventSearchParams = {
           search: search.trim() || undefined,
           category: categoryFilter === "ALL" ? undefined : categoryFilter,
           status: activeTab === "DRAFT"

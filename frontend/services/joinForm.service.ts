@@ -1,4 +1,6 @@
 
+import axios from "axios";
+
 import api from "./api";
 
 export interface JoinQuestion {
@@ -52,12 +54,26 @@ export interface JoinForum {
 
 export const getJoinForumByEvent = async (
   eventId: number
-): Promise<JoinForum> => {
-  const response = await api.get<JoinForum>(
-    `/join-forums/event/${eventId}`
-  );
+): Promise<JoinForum | null> => {
+  try {
+    const response = await api.get<JoinForum>(
+      `/join-forums/event/${eventId}`
+    );
 
-  return response.data;
+    return response.data;
+  } catch (error) {
+    // A missing forum is expected until one is configured for the event.
+    // Some backend versions also answer 500 instead of 404 in that case.
+    if (
+      axios.isAxiosError(error) &&
+      (error.response?.status === 404 ||
+        error.response?.status === 500)
+    ) {
+      return null;
+    }
+
+    throw error;
+  }
 };
 
 export const getQuestionsByEvent = async (
