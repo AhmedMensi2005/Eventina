@@ -21,10 +21,6 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtGra
 
 import org.springframework.security.web.SecurityFilterChain;
 
-import org.springframework.web.cors.CorsConfiguration;
-import org.springframework.web.cors.CorsConfigurationSource;
-import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
-
 @Configuration
 @EnableMethodSecurity
 public class SecurityConfig {
@@ -63,6 +59,18 @@ public class SecurityConfig {
                     "/api/events/available",
                     "/api/events/available/**"
                 ).permitAll()
+
+
+                .requestMatchers(
+                    HttpMethod.GET,
+                    "/api/invitations/validate"
+                ).permitAll()
+
+                .requestMatchers(
+                    HttpMethod.POST,
+                    "/api/invitations/accept"
+                ).permitAll()
+
 
                 .requestMatchers("/error").permitAll()
 

@@ -140,21 +140,12 @@
   outline-offset: var(--focus-ring-offset);
 }
 
-.deactivateButton {
-  color: var(--color-danger);
-}
-
-.deactivateButton:hover {
-  background-color: rgba(179, 38, 30, 0.08);
-  border-color: rgba(179, 38, 30, 0.2);
-}
-
-.activateButton {
+.addButton {
   color: var(--color-success);
 }
 
-.activateButton:hover {
-  background-color: rgba(63, 125, 88, 0.08);
+.addButton:hover {
+  background: rgba(63, 125, 88, 0.08);
   border-color: rgba(63, 125, 88, 0.2);
 }
 

@@ -1,4 +1,4 @@
-import { Pencil, Trash2 } from "lucide-react";
+import { Pencil, Plus, Trash2 } from "lucide-react";
 import type { User } from "@/services/user.service";
 import styles from "./TeamItem.module.css";
 
@@ -7,16 +7,29 @@ export type TeamMember = User;
 interface TeamItemProps {
   member: TeamMember;
   onEdit: (member: TeamMember) => void;
+  onAddEvent: (member: TeamMember) => void;
   onDelete: (member: TeamMember) => void;
 }
 
 export default function TeamItem({
   member,
   onEdit,
+  onAddEvent,
   onDelete,
 }: TeamItemProps) {
   const isManager = member.role === "MANAGER";
   const isPending = !member.emailVerified;
+  const canAssignEvents =
+    member.role === "MANAGER" || member.role === "ORGANIZER";
+  const roleLabel =
+    member.role === "ADMIN"
+      ? "Admin"
+      : isManager
+        ? "Manager"
+        : "Organizer";
+  const displayName = isPending
+    ? "Pending invitation"
+    : `${member.firstName} ${member.lastName}`.trim();
 
   return (
     <tr
@@ -26,14 +39,12 @@ export default function TeamItem({
     >
       <td className={styles.memberCell}>
         <div className={styles.memberInfo}>
-          <strong>
-            {member.firstName} {member.lastName}
-          </strong>
+          <strong>{displayName}</strong>
 
           <span className={styles.email}>{member.email}</span>
 
           <span className={styles.role}>
-            {isManager ? "Manager" : "Organizer"}
+            {roleLabel}
           </span>
         </div>
       </td>
@@ -60,11 +71,23 @@ export default function TeamItem({
       </td>
 
       <td className={styles.actionsCell}>
+        {canAssignEvents && (
+          <button
+            type="button"
+            className={`${styles.iconButton} ${styles.addButton}`}
+            onClick={() => onAddEvent(member)}
+            aria-label={`Add an event to ${displayName}`}
+            title="Add event"
+          >
+            <Plus size={18} strokeWidth={1.7} />
+          </button>
+        )}
+
         <button
           type="button"
           className={styles.iconButton}
           onClick={() => onEdit(member)}
-          aria-label={`Edit ${member.firstName} ${member.lastName}`}
+          aria-label={`Edit ${displayName}`}
           title="Edit"
         >
           <Pencil size={17} strokeWidth={1.7} />
@@ -74,7 +97,7 @@ export default function TeamItem({
           type="button"
           className={`${styles.iconButton} ${styles.deleteButton}`}
           onClick={() => onDelete(member)}
-          aria-label={`Delete ${member.firstName} ${member.lastName}`}
+          aria-label={`Delete ${displayName}`}
           title="Delete"
         >
           <Trash2 size={18} strokeWidth={1.7} />

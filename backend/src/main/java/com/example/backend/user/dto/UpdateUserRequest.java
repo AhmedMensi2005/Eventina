@@ -17,6 +17,9 @@ public record UpdateUserRequest(
     @NotBlank(message = "Email is required")
     @Email(message = "Invalid email address")
     @Size(max = 255, message = "Email is too long")
-    String email
+    String email,
+
+    // Optional. When present and different, the member's staff role changes.
+    String role
 
 ) {}

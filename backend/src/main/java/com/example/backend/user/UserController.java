@@ -1,5 +1,6 @@
 package com.example.backend.user;
 
+import com.example.backend.event.EventResponse;
 import com.example.backend.user.dto.ActiveRequest;
 import com.example.backend.user.dto.UpdateUserRequest;
 import com.example.backend.user.dto.UserResponse;
@@ -24,9 +25,10 @@ public class UserController {
     public List<UserResponse> findAll(
             @RequestParam(required = false) String role,
             @RequestParam(required = false) Boolean active,
-            @RequestParam(required = false) String search
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false) String sort
     ) {
-        return userService.findAll(role, active, search);
+        return userService.findAll(role, active, search, sort);
     }
 
     @GetMapping("/{id}")
@@ -48,6 +50,32 @@ public class UserController {
             @RequestBody ActiveRequest request
     ) {
         return userService.updateActive(id, request.active());
+    }
+
+    @GetMapping("/{id}/assignable-events")
+    public List<EventResponse> findAssignableEvents(@PathVariable Long id) {
+        return userService.findAssignableEvents(id);
+    }
+
+    @GetMapping("/{id}/events")
+    public List<EventResponse> findAssignedEvents(@PathVariable Long id) {
+        return userService.findAssignedEvents(id);
+    }
+
+    @PostMapping("/{id}/events/{eventId}")
+    public UserResponse addEventToUser(
+            @PathVariable Long id,
+            @PathVariable Long eventId
+    ) {
+        return userService.addEventToUser(id, eventId);
+    }
+
+    @DeleteMapping("/{id}/events/{eventId}")
+    public UserResponse removeEventFromUser(
+            @PathVariable Long id,
+            @PathVariable Long eventId
+    ) {
+        return userService.removeEventFromUser(id, eventId);
     }
 
     @DeleteMapping("/{id}")
