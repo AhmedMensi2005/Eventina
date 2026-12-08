@@ -9,11 +9,19 @@ import { onCurrentUserChanged } from "../../auth/currentUserEvents";
 import { initials } from "../company/companyProfileData";
 import styles from "./AdminNavbar.module.css";
 
-const navigationItems = [
-  { label: "Dashboard", href: "/admin" },
-  { label: "Events", href: "/admin/events" },
-  { label: "Team", href: "/admin/team" },
-  { label: "Company", href: "/admin/company" },
+type StaffRole = UserResponse["role"];
+
+const navigationItems: {
+  label: string;
+  href: string;
+  roles: StaffRole[];
+}[] = [
+  { label: "Dashboard", href: "/admin", roles: ["ADMIN", "MANAGER", "ORGANIZER"] },
+  { label: "Events", href: "/admin/events", roles: ["ADMIN", "MANAGER", "ORGANIZER"] },
+  // Managers only manage organizers, and organizers have no team page.
+  { label: "Team", href: "/admin/team", roles: ["ADMIN", "MANAGER"] },
+  // Company settings stay with the administrator.
+  { label: "Company", href: "/admin/company", roles: ["ADMIN"] },
 ];
 
 export default function AdminNavbar() {
@@ -58,7 +66,9 @@ export default function AdminNavbar() {
         </Link>
 
         <nav className={styles.navigation}>
-          {navigationItems.map((item) => {
+          {navigationItems
+            .filter((item) => !user || item.roles.includes(user.role))
+            .map((item) => {
             const isActive =
               pathname === item.href ||
               (item.href !== "/admin" &&

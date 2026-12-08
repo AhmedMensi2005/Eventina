@@ -17,12 +17,14 @@ export interface LoginRequest {
   password: string;
 }
 
+export type UserRole = "ADMIN" | "MANAGER" | "ORGANIZER" | "PARTICIPANT";
+
 export interface UserResponse {
   id: number;
   firstName: string;
   lastName: string;
   email: string;
-  role: "ADMIN" | "MANAGER" | "ORGANIZER" | "PARTICIPANT";
+  role: UserRole;
   active: boolean;
   emailVerified: boolean;
 }

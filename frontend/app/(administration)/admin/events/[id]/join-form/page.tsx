@@ -1,7 +1,8 @@
 export const instant = false;
 
 import { Suspense } from "react";
-import JoinForm from "@/features/event_management/joinforum/JoinForm";
+
+import JoinFormAdmin from "./JoinFormAdmin";
 
 interface JoinFormPageProps {
   params: Promise<{
@@ -12,7 +13,7 @@ interface JoinFormPageProps {
 async function JoinFormContent({ params }: JoinFormPageProps) {
   const { id } = await params;
 
-  return <JoinForm eventId={Number(id)} canEdit />;
+  return <JoinFormAdmin eventId={Number(id)} />;
 }
 
 export default function JoinFormPage({ params }: JoinFormPageProps) {

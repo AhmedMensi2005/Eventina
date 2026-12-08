@@ -54,6 +54,8 @@ class EventUpdateAccessTests {
 
         event = new Event();
         event.setCompany(company);
+        event.setManager(manager);
+        event.addOrganizer(organizer);
         event.setTitle("Draft event"); event.setDescription("Not published yet");
         event.setCategorie("Technology"); event.setLocation("Tunis"); event.setCapacity(50);
         event.setStartsAt(LocalDateTime.of(2027, 1, 15, 9, 30));
@@ -89,16 +91,25 @@ class EventUpdateAccessTests {
                 .andExpect(status().isForbidden());
     }
 
-    // TODO: restore the company restriction. "other-organizer" must get 403 again then.
     @ParameterizedTest
-    @ValueSource(strings = {"admin:ADMIN", "manager:MANAGER", "organizer:ORGANIZER", "other-organizer:ORGANIZER"})
-    void staffAccountsCanUpdateTheEvent(String account) throws Exception {
+    @ValueSource(strings = {"admin:ADMIN", "manager:MANAGER"})
+    void companyAdminAndEventManagerCanUpdateTheEvent(String account) throws Exception {
         String[] parts = account.split(":");
 
         mvc.perform(body(put(EVENT, event.getId())).with(as(parts[0], parts[1])))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.title").value("Changed title"))
                 .andExpect(jsonPath("$.status").value("PUBLISHED"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"organizer:ORGANIZER", "other-organizer:ORGANIZER"})
+    void organizersCannotUpdateEvenWhenAssigned(String account) throws Exception {
+        String[] parts = account.split(":");
+
+        mvc.perform(body(put(EVENT, event.getId())).with(as(parts[0], parts[1])))
+                .andExpect(status().isForbidden());
+        assertUnchanged();
     }
 
     @Test

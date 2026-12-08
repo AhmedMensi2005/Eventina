@@ -72,18 +72,46 @@ class TicketApprovalJourneyTests {
         Company company = new Company();
         company.setName("Journey test company");
         companies.saveAndFlush(company);
+
+        Organizer organizer = new Organizer();
+        organizer.setCompany(company);
+        staff(organizer, "organizer@example.test");
+        Manager manager = new Manager();
+        manager.setCompany(company);
+        staff(manager, "manager@example.test");
+        Admin admin = new Admin();
+        admin.setCompany(company);
+        staff(admin, "admin@example.test");
+
         event = new Event();
         event.setCompany(company);
         event.setTitle("QA event"); event.setDescription("Integration verification");
         event.setCategorie("Technology"); event.setLocation("Tunis"); event.setCapacity(100);
         event.setStartsAt(LocalDateTime.of(2027, 1, 15, 9, 30));
         event.setEndsAt(event.getStartsAt().plusHours(2));
+        event.setManager(manager);
+        event.addOrganizer(organizer);
         events.saveAndFlush(event);
         participant = new Participant();
         participant.setFirstName("Amira"); participant.setLastName("QA");
         participant.setEmail("participant@example.test"); participant.setPassword("unused-test-password");
         users.saveAndFlush(participant);
-        registration = service.register(event.getId(), participant.getId());
+
+        // A pending registration created directly: registration itself is a
+        // participant-only action and is covered by its own tests below.
+        registration = new EventRegistration();
+        registration.setEvent(event);
+        registration.setUser(participant);
+        registration.setParticipant(participant);
+        registrations.saveAndFlush(registration);
+    }
+
+    private void staff(User user, String email) {
+        user.setFirstName("Staff");
+        user.setLastName("Member");
+        user.setEmail(email);
+        user.setPassword("unused-test-password");
+        users.saveAndFlush(user);
     }
 
     @Test
@@ -177,7 +205,9 @@ class TicketApprovalJourneyTests {
     @Test
     void duplicateRegistrationStillReturnsConflictWithoutCreatingTicket() throws Exception {
         mvc.perform(post("/api/registrations").param("eventId", event.getId().toString())
-            .param("userId", participant.getId().toString()))
+            .param("userId", participant.getId().toString())
+            .with(jwt().jwt(token -> token.subject(participant.getEmail()))
+                .authorities(new SimpleGrantedAuthority("ROLE_PARTICIPANT"))))
             .andExpect(status().isConflict());
         assertThat(registrations.count()).isEqualTo(1); assertThat(tickets.count()).isZero();
     }
@@ -190,7 +220,8 @@ class TicketApprovalJourneyTests {
         users.saveAndFlush(another);
         mvc.perform(post("/api/registrations").param("eventId", event.getId().toString())
             .param("userId", another.getId().toString())
-            .with(jwt().jwt(token -> token.subject(another.getEmail()))))
+            .with(jwt().jwt(token -> token.subject(another.getEmail()))
+                .authorities(new SimpleGrantedAuthority("ROLE_PARTICIPANT"))))
             .andExpect(status().isCreated()).andExpect(jsonPath("$.status").value("PENDING"))
             .andExpect(jsonPath("$.id").isNumber())
             .andExpect(jsonPath("$.registeredAt").isString())
@@ -220,13 +251,15 @@ class TicketApprovalJourneyTests {
             default -> throw new IllegalArgumentException("Unexpected test role: " + role);
         };
         staff.setFirstName("Staff"); staff.setLastName("Account");
-        staff.setEmail(role.toLowerCase(java.util.Locale.ROOT) + "@example.test");
+        staff.setEmail("target-" + role.toLowerCase(java.util.Locale.ROOT) + "@example.test");
         staff.setPassword("unused");
         users.saveAndFlush(staff);
 
+        // The signed-in organizer cannot use the participant registration
+        // endpoint, and the staff target is refused as well.
         mvc.perform(post("/api/registrations").param("eventId", event.getId().toString())
             .param("userId", staff.getId().toString()))
-            .andExpect(status().isBadRequest());
+            .andExpect(status().isForbidden());
         assertThat(registrations.count()).isEqualTo(1);
         assertThat(tickets.count()).isZero();
     }

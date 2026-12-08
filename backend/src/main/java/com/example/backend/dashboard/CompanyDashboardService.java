@@ -24,8 +24,10 @@ import java.time.YearMonth;
 import java.time.temporal.ChronoUnit;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.springframework.security.access.AccessDeniedException;
@@ -55,12 +57,31 @@ public class CompanyDashboardService {
 
     @Transactional(readOnly = true)
     public CompanyDashboardResponse getDashboard() {
-        Company company = signedInCompany();
+        User user = signedInUser();
+        Company company = companyOf(user);
         LocalDateTime now = eventClock.now();
 
-        List<Event> events = eventRepository.findByCompanyId(company.getId());
+        // Each role only sees the events in its own scope: the whole company
+        // for admins, managed events for managers, assigned events for
+        // organizers.
+        List<Event> events;
+        if (user instanceof Admin) {
+            events = eventRepository.findByCompanyId(company.getId());
+        } else if (user instanceof Manager manager) {
+            events = eventRepository.findByCompanyIdAndManagerId(company.getId(), manager.getId());
+        } else if (user instanceof Organizer organizer) {
+            events = eventRepository.findByCompanyIdAndOrganizersId(company.getId(), organizer.getId());
+        } else {
+            throw new AccessDeniedException("Only company staff can see this dashboard");
+        }
+
+        Set<Long> visibleEventIds = new HashSet<>();
+        events.forEach(event -> visibleEventIds.add(event.getId()));
+
         List<RegistrationFigure> registrations =
-                registrationRepository.findFiguresByCompanyId(company.getId());
+                registrationRepository.findFiguresByCompanyId(company.getId()).stream()
+                        .filter(figure -> visibleEventIds.contains(figure.getEventId()))
+                        .toList();
         Map<Long, List<RegistrationFigure>> byEvent = registrations.stream()
                 .collect(Collectors.groupingBy(RegistrationFigure::getEventId));
 
@@ -90,10 +111,21 @@ public class CompanyDashboardService {
 
     // The company comes from the database record of the token's owner, never from the request.
     public Company signedInCompany() {
+        return companyOf(signedInUser());
+    }
+
+    private User signedInUser() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         User user = authentication == null ? null
                 : userRepository.findByEmailIgnoreCase(authentication.getName()).orElse(null);
 
+        if (!(user instanceof Admin) && !(user instanceof Manager) && !(user instanceof Organizer)) {
+            throw new AccessDeniedException("Only company staff can see this dashboard");
+        }
+        return user;
+    }
+
+    private Company companyOf(User user) {
         Company company = null;
         if (user instanceof Admin admin) company = admin.getCompany();
         else if (user instanceof Manager manager) company = manager.getCompany();

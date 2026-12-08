@@ -51,7 +51,7 @@ public class ScheduleItemService {
 
     // Validate and save a new activity linked to the selected event.
     public ScheduleItem createScheduleItem(Long eventId, ScheduleItem input) {
-        Event event = eventStaffAccess.requireStaff(eventId);
+        Event event = eventStaffAccess.requireManage(eventId);
         validateItem(event, input, null);
 
         // Use the event from the URL and a new database-generated ID.
@@ -66,7 +66,7 @@ public class ScheduleItemService {
 
     // Validate changes and update an activity without changing its ID or event.
     public ScheduleItem updateScheduleItem(Long eventId, Long itemId, ScheduleItem input) {
-        eventStaffAccess.requireStaff(eventId);
+        eventStaffAccess.requireManage(eventId);
         ScheduleItem existingItem = getScheduleItem(eventId, itemId);
         validateItem(existingItem.getEvent(), input, itemId);
 
@@ -79,7 +79,7 @@ public class ScheduleItemService {
 
     // Delete an activity after checking that it belongs to the selected event.
     public void deleteScheduleItem(Long eventId, Long itemId) {
-        eventStaffAccess.requireStaff(eventId);
+        eventStaffAccess.requireManage(eventId);
         ScheduleItem item = getScheduleItem(eventId, itemId);
         scheduleItemRepository.delete(item);
     }

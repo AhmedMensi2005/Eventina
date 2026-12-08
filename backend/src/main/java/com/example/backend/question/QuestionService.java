@@ -3,22 +3,29 @@ package com.example.backend.question;
 
 import java.util.List;
 
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 
 import com.example.backend.event.Event;
 import com.example.backend.event.EventRepository;
+import com.example.backend.event.EventStaffAccess;
+import com.example.backend.user.Admin;
+import com.example.backend.user.User;
 
 @Service
 public class QuestionService {
 
     private final QuestionRepository questionRepository;
     private final EventRepository eventRepository;
+    private final EventStaffAccess eventStaffAccess;
 
     public QuestionService(
             QuestionRepository questionRepository,
-            EventRepository eventRepository) {
+            EventRepository eventRepository,
+            EventStaffAccess eventStaffAccess) {
         this.questionRepository = questionRepository;
         this.eventRepository = eventRepository;
+        this.eventStaffAccess = eventStaffAccess;
     }
 
     public List<Question> findAll() {
@@ -47,24 +54,45 @@ public class QuestionService {
 
     public Question create(Question question) {
         validateQuestion(question);
+        requireManageQuestion(question);
         return questionRepository.save(question);
     }
 
     public Question update(Long id, Question updatedQuestion) {
         Question existingQuestion = findById(id);
+        // The old event and the new one must both be manageable, so a form
+        // cannot be moved out of the caller's scope.
+        requireManageQuestion(existingQuestion);
 
         existingQuestion.setContent(updatedQuestion.getContent());
         existingQuestion.setType(updatedQuestion.getType());
         existingQuestion.setEvent(updatedQuestion.getEvent());
 
         validateQuestion(existingQuestion);
+        requireManageQuestion(existingQuestion);
 
         return questionRepository.save(existingQuestion);
     }
 
     public void delete(Long id) {
         Question question = findById(id);
+        requireManageQuestion(question);
         questionRepository.delete(question);
+    }
+
+    // Global default questions are admin-owned; event questions follow the
+    // event's admin/manager scope. Organizers can read but not change forms.
+    private void requireManageQuestion(Question question) {
+        User user = eventStaffAccess.requireStaffAccount();
+
+        if (question.getType() == Question.QuestionType.DEFAULT) {
+            if (!(user instanceof Admin)) {
+                throw new AccessDeniedException("Only an admin can change default questions");
+            }
+            return;
+        }
+
+        eventStaffAccess.requireManage(question.getEvent().getId());
     }
 
     private void validateQuestion(Question question) {

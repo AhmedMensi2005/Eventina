@@ -50,6 +50,9 @@ import com.example.backend.registration.EventRegistration;
 import com.example.backend.registration.EventRegistration.RegistrationStatus;
 import com.example.backend.registration.RegistrationRepository;
 import com.example.backend.registration.RegistrationService;
+import com.example.backend.user.Admin;
+import com.example.backend.user.Manager;
+import com.example.backend.user.Organizer;
 import com.example.backend.user.Participant;
 import com.example.backend.user.UserRepository;
 
@@ -86,6 +89,17 @@ class TicketIntegrationTests {
         Company company = new Company();
         company.setName("Ticket test company");
         companies.saveAndFlush(company);
+
+        Organizer organizer = new Organizer();
+        organizer.setCompany(company);
+        staff(organizer, "organizer@example.com");
+        Manager manager = new Manager();
+        manager.setCompany(company);
+        staff(manager, "manager@example.com");
+        Admin admin = new Admin();
+        admin.setCompany(company);
+        staff(admin, "admin@example.com");
+
         Event event = new Event();
         event.setCompany(company);
         event.setTitle("Eventina meetup");
@@ -95,6 +109,8 @@ class TicketIntegrationTests {
         event.setStartsAt(LocalDateTime.of(2026, 12, 1, 9, 0));
         event.setEndsAt(event.getStartsAt().plusHours(8));
         event.setCapacity(100);
+        event.setManager(manager);
+        event.addOrganizer(organizer);
         events.saveAndFlush(event);
 
         Participant user = new Participant();
@@ -234,26 +250,53 @@ class TicketIntegrationTests {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"ORGANIZER", "ADMIN"})
-    void authorizedStaffCanApproveAndRetrieve(String role) throws Exception {
+    @ValueSource(strings = {"organizer:ORGANIZER", "admin:ADMIN", "manager:MANAGER"})
+    void authorizedStaffCanApproveAndRetrieve(String account) throws Exception {
+        String[] parts = account.split(":");
+
         mvc.perform(post("/api/registrations/{id}/approve", registration.getId())
-                .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_" + role))))
+                .with(as(parts[0], parts[1])))
             .andExpect(status().isOk());
         String token = tickets.findByRegistrationId(registration.getId()).orElseThrow().getAccessToken();
         mvc.perform(get("/api/tickets/{token}", token)
-                .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_" + role))))
+                .with(as(parts[0], parts[1])))
             .andExpect(status().isOk());
     }
 
-    @ParameterizedTest
-    @ValueSource(strings = {"PARTICIPANT", "MANAGER"})
-    void otherRolesCannotApprove(String role) throws Exception {
+    @Test
+    void participantsCannotApprove() throws Exception {
         mvc.perform(post("/api/registrations/{id}/approve", registration.getId())
-                .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_" + role))))
+                .with(as("sam", "PARTICIPANT")))
             .andExpect(status().isForbidden());
         assertThat(tickets.count()).isZero();
         assertThat(registrations.findById(registration.getId()).orElseThrow().getStatus())
             .isEqualTo(RegistrationStatus.PENDING);
+    }
+
+    @Test
+    void managerOfAnotherEventCannotApproveOrRetrieveTickets() throws Exception {
+        Manager outsider = new Manager();
+        outsider.setCompany(registration.getEvent().getCompany());
+        staff(outsider, "other-manager@example.com");
+
+        mvc.perform(post("/api/registrations/{id}/approve", registration.getId())
+                .with(as("other-manager", "MANAGER")))
+            .andExpect(status().isForbidden());
+        assertThat(tickets.count()).isZero();
+    }
+
+    @Test
+    void staffOfAnotherCompanyCannotRetrieveTheTicket() throws Exception {
+        TicketResponse ticket = registrationService.approve(registration.getId());
+        Company other = new Company();
+        other.setName("Other company");
+        companies.saveAndFlush(other);
+        Admin outsider = new Admin();
+        outsider.setCompany(other);
+        staff(outsider, "other-admin@example.com");
+
+        mvc.perform(get(ticket.ticketPath()).with(as("other-admin", "ADMIN")))
+            .andExpect(status().isNotFound());
     }
 
     @Test
@@ -348,6 +391,20 @@ class TicketIntegrationTests {
     private void changeStatus(RegistrationStatus state) {
         registration.setStatus(state);
         registrations.saveAndFlush(registration);
+    }
+
+    private static org.springframework.test.web.servlet.request.RequestPostProcessor as(
+            String name, String role) {
+        return jwt().jwt(token -> token.subject(name + "@example.com"))
+                .authorities(new SimpleGrantedAuthority("ROLE_" + role));
+    }
+
+    private void staff(com.example.backend.user.User user, String email) {
+        user.setFirstName("Staff");
+        user.setLastName("Member");
+        user.setEmail(email);
+        user.setPassword("unused-test-password");
+        users.saveAndFlush(user);
     }
 
     @TestConfiguration(proxyBeanMethods = false)

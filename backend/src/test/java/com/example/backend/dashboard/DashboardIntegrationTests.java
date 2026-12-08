@@ -74,6 +74,9 @@ class DashboardIntegrationTests {
         user(new Participant(), "Plain", "Participant", "participant");
 
         event = event(4);
+        event.setManager(manager);
+        event.addOrganizer(organizer);
+        events.saveAndFlush(event);
         when(clock.now()).thenReturn(START.minusDays(1));
     }
 

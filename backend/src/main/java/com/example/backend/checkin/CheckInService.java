@@ -19,6 +19,7 @@ import com.example.backend.registration.RegistrationRepository;
 import com.example.backend.ticket.Ticket;
 import com.example.backend.ticket.TicketRepository;
 import com.example.backend.user.Admin;
+import com.example.backend.user.Manager;
 import com.example.backend.user.Organizer;
 import com.example.backend.user.User;
 import com.example.backend.user.UserRepository;
@@ -125,11 +126,16 @@ public class CheckInService {
             .anyMatch(a -> a.getAuthority().equals("ROLE_ORGANIZER"));
         boolean adminRole = authentication.getAuthorities().stream()
             .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+        boolean managerRole = authentication.getAuthorities().stream()
+            .anyMatch(a -> a.getAuthority().equals("ROLE_MANAGER"));
         boolean assigned = organizerRole && user instanceof Organizer && event.getOrganizers().stream()
             .anyMatch(o -> o.getId().equals(user.getId()));
         boolean companyAdmin = adminRole && user instanceof Admin admin && admin.getCompany() != null
             && admin.getCompany().getId().equals(event.getCompany().getId());
-        if (!assigned && !companyAdmin) throw forbidden();
+        // A manager operates on the events they manage, like the event's organizer.
+        boolean manages = managerRole && user instanceof Manager && event.getManager() != null
+            && event.getManager().getId().equals(user.getId());
+        if (!assigned && !companyAdmin && !manages) throw forbidden();
         return user;
     }
 

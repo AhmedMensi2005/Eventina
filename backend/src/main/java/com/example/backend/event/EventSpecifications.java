@@ -9,6 +9,27 @@ public final class EventSpecifications {
     private EventSpecifications() {
     }
 
+    /** Events of one company; used by company admins. */
+    public static Specification<Event> forCompany(Long companyId) {
+        return (root, query, builder) ->
+                builder.equal(root.get("company").get("id"), companyId);
+    }
+
+    /** Events managed by one manager. */
+    public static Specification<Event> managedBy(Long managerId) {
+        return (root, query, builder) ->
+                builder.equal(root.get("manager").get("id"), managerId);
+    }
+
+    /** Events to which one organizer is assigned. */
+    public static Specification<Event> assignedTo(Long organizerId) {
+        return (root, query, builder) -> {
+            // Joining a collection can duplicate rows; distinct keeps one event per result.
+            query.distinct(true);
+            return builder.equal(root.join("organizers").get("id"), organizerId);
+        };
+    }
+
     public static Specification<Event> from(EventSearchCriteria criteria) {
         Specification<Event> specification = (root, query, builder) -> builder.conjunction();
 

@@ -352,9 +352,12 @@ public class UserService {
             return List.of();
         }
 
+        User currentUser = getAuthenticatedUser();
+
         return eventRepository.findAll().stream()
                 .filter(event -> event.getCompany() != null
                         && companyId.equals(event.getCompany().getId()))
+                .filter(event -> canAssignToEvent(currentUser, event))
                 .filter(event -> isAssignable(user, event))
                 .map(EventResponse::from)
                 .toList();
@@ -375,7 +378,12 @@ public class UserService {
             return List.of();
         }
 
+        // A manager only sees the assignments that belong to events they
+        // manage, even when looking at another organizer.
+        User currentUser = getAuthenticatedUser();
+
         return events.stream()
+                .filter(event -> canAssignToEvent(currentUser, event))
                 .sorted(Comparator.comparing(
                         Event::getStartsAt,
                         Comparator.nullsLast(Comparator.naturalOrder())))
@@ -403,6 +411,9 @@ public class UserService {
                     "This event does not belong to the member's company"
             );
         }
+
+        // Managers may only attach organizers to events they manage.
+        requireCanAssignToEvent(getAuthenticatedUser(), event);
 
         if (user instanceof Organizer organizer) {
             boolean alreadyAssigned = event.getOrganizers().stream()
@@ -469,6 +480,9 @@ public class UserService {
                     "This event does not belong to the member's company"
             );
         }
+
+        // Managers may only detach organizers from events they manage.
+        requireCanAssignToEvent(getAuthenticatedUser(), event);
 
         if (user instanceof Organizer organizer) {
             boolean assigned = event.getOrganizers().stream()
@@ -599,6 +613,31 @@ public class UserService {
         return null;
     }
 
+
+    // WHETHER THE SIGNED-IN MANAGER/ADMIN MAY CHANGE THIS EVENT'S STAFF
+    private boolean canAssignToEvent(User currentUser, Event event) {
+        if (currentUser instanceof Admin admin) {
+            return admin.getCompany() != null
+                    && event.getCompany() != null
+                    && admin.getCompany().getId().equals(event.getCompany().getId());
+        }
+
+        if (currentUser instanceof Manager manager) {
+            return event.getManager() != null
+                    && event.getManager().getId().equals(manager.getId());
+        }
+
+        return false;
+    }
+
+    private void requireCanAssignToEvent(User currentUser, Event event) {
+        if (!canAssignToEvent(currentUser, event)) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Managers can only assign organizers to events they manage"
+            );
+        }
+    }
 
     // WHETHER AN EVENT IS NOT ALREADY ASSIGNED TO THE USER
     private boolean isAssignable(User user, Event event) {
