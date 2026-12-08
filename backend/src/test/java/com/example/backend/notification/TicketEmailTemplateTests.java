@@ -6,37 +6,38 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.net.URI;
-import java.time.Duration;
-import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.Properties;
 
 import com.example.backend.ticket.TicketIssuedEvent;
 
 import jakarta.mail.Session;
+import jakarta.mail.internet.ContentType;
 import jakarta.mail.internet.MimeMessage;
 import jakarta.mail.internet.MimeMultipart;
-import jakarta.mail.internet.ContentType;
 
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mockito;
 import org.springframework.mail.javamail.JavaMailSender;
 
-class AcceptanceEmailTemplateTests {
+class TicketEmailTemplateTests {
     @Test
     void rendersEscapedDetailsAndConfigurableTicketLinkWithoutRecursiveSubstitution() throws Exception {
         var properties = properties("https://eventina.test/app/", "/my-tickets");
-        var template = new AcceptanceEmailTemplate(properties);
-        var event = new TicketIssuedEvent(1L, "amira@example.test", "Amira <script>alert(1)</script> {{ticketUrl}}",
-                "Design & Technology", LocalDateTime.of(2026, 12, 15, 9, 30), "Tunis <Hall A>", "private/token?x=1&y=2");
-        var content = template.render(new AcceptanceEmailDelivery(event, Instant.now()));
+        var template = new TicketEmailTemplate(properties);
+        var event = new TicketIssuedEvent(1L, "amira@example.test",
+                "Amira <script>alert(1)</script> {{ticketUrl}}", "Design & Technology",
+                LocalDateTime.of(2026, 12, 15, 9, 30), "Tunis <Hall A>", "private/token?x=1&y=2");
+
+        var content = template.render(event);
 
         assertThat(content.html()).contains("Amira &lt;script&gt;alert(1)&lt;/script&gt; {{ticketUrl}}",
                 "Design &amp; Technology", "Tunis &lt;Hall A&gt;", "Tuesday, 15 December 2026 at 09:30",
                 "View My Ticket", "https://eventina.test/app/my-tickets/private%2Ftoken%3Fx=1&amp;y=2")
                 .doesNotContain("<script>");
-        assertThat(content.plain()).contains("Design & Technology", "Tunis <Hall A>", "View My Ticket: https://eventina.test/app/my-tickets/");
+        assertThat(content.plain()).contains("Design & Technology", "Tunis <Hall A>",
+                "View My Ticket: https://eventina.test/app/my-tickets/");
         assertThat(event.toString()).doesNotContain("amira", "private/token");
         assertThat(content.toString()).doesNotContain("private/token");
     }
@@ -46,8 +47,9 @@ class AcceptanceEmailTemplateTests {
         JavaMailSender mailSender = Mockito.mock(JavaMailSender.class);
         when(mailSender.createMimeMessage()).thenReturn(new MimeMessage(Session.getInstance(new Properties())));
         var properties = properties("https://eventina.test", "/tickets");
-        var smtp = new SmtpAcceptanceEmailSender(mailSender, new AcceptanceEmailTemplate(properties), properties);
-        smtp.send(new AcceptanceEmailDelivery(AcceptanceEmailIntegrationTests.event(1L), Instant.now()));
+        var sender = new SmtpTicketEmailSender(new SmtpEmailSender(mailSender, properties),
+                new TicketEmailTemplate(properties));
+        sender.send(event(1L));
 
         ArgumentCaptor<MimeMessage> message = ArgumentCaptor.forClass(MimeMessage.class);
         verify(mailSender).send(message.capture());
@@ -84,8 +86,12 @@ class AcceptanceEmailTemplateTests {
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
-    private AcceptanceEmailProperties properties(String baseUrl, String path) {
-        return new AcceptanceEmailProperties(true, "tickets@eventina.test", URI.create(baseUrl), path,
-                5, Duration.ofMinutes(1), 20);
+    private EventinaEmailProperties properties(String baseUrl, String path) {
+        return new EventinaEmailProperties("tickets@eventina.test", URI.create(baseUrl), path);
+    }
+
+    static TicketIssuedEvent event(Long ticketId) {
+        return new TicketIssuedEvent(ticketId, "participant@example.test", "Amira Ben Ali", "Eventina Summit",
+                LocalDateTime.of(2026, 12, 15, 9, 30), "Tunis Convention Centre", "private-ticket-token");
     }
 }

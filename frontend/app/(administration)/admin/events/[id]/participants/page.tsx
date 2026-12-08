@@ -129,7 +129,7 @@ function ParticipantsContent({ eventId }: { eventId: number }) {
       if (action === "approve") {
         await approveRegistration(registrationId);
         setActionSuccess(
-          "Registration approved. A ticket was issued and its acceptance email was queued for delivery."
+          "Registration approved. A ticket was issued and its acceptance email was sent."
         );
       } else {
         await declineRegistration(registrationId);

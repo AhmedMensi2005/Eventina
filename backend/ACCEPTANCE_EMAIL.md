@@ -1,97 +1,61 @@
-# Eventina acceptance email setup
+# Eventina email setup
 
-Acceptance emails use Spring Boot Mail and a persistent database outbox. Delivery is disabled by default. Configure SMTP and the participant-facing ticket URL, then enable the worker. Credentials belong in environment variables or an untracked local environment file; never put them in source control or chat.
+Invitations and ticket acceptance emails share one Eventina SMTP account and one synchronous send path. Configure the account in the untracked local `.env` file; never commit credentials or paste them into chat.
 
-## Ticket service integration
+## How sending works
 
-The backend ticket agent and email implementation share [TicketIssuedEvent](src/main/java/com/example/backend/ticket/TicketIssuedEvent.java):
+- [SmtpEmailSender](src/main/java/com/example/backend/notification/SmtpEmailSender.java) is the only SMTP boundary. It builds a UTF-8 multipart message with a plain-text alternative and an HTML body, and sends it from `MAIL_FROM`.
+- [SmtpInvitationEmailSender](src/main/java/com/example/backend/notification/SmtpInvitationEmailSender.java) renders [invitation.html](src/main/resources/templates/email/invitation.html).
+- [SmtpTicketEmailSender](src/main/java/com/example/backend/notification/SmtpTicketEmailSender.java) renders [registration-accepted.html](src/main/resources/templates/email/registration-accepted.html) when a new ticket is issued.
+- Delivery is synchronous inside the surrounding transaction. If SMTP fails, the exception propagates and the invitation, approval and ticket are rolled back so the admin can retry cleanly.
+- `TicketIssuedEmailListener` validates the event before sending. Repeated approvals return the existing ticket and do not publish a second event, so they do not send another email.
 
-```java
-new TicketIssuedEvent(
-    ticket.getId(),
-    participant.getEmail(),
-    participant.getFirstName() + " " + participant.getLastName(),
-    event.getTitle(),
-    event.getStartsAt(),
-    event.getLocation(),
-    ticket.getAccessToken()
-);
-```
+The previous outbox table `acceptance_email_deliveries` is no longer read or written. Existing rows can remain; do not delete production data.
 
-The ticket service must publish this application event **inside the existing approval transaction, immediately after saving and flushing a newly created ticket**. The ticket agent owns that publisher and the approval logic. Combine the ticket and email changes for the complete approval-to-email flow. Existing tickets returned by repeated approvals must not publish another event. The ticket service serializes creation for each registration; the outbox also enforces one row per ticket ID.
-
-[TicketIssuedEmailListener](src/main/java/com/example/backend/notification/TicketIssuedEmailListener.java) handles the event before commit and calls [AcceptanceEmailService.queueAcceptance](src/main/java/com/example/backend/notification/AcceptanceEmailService.java). Its mandatory transaction joins the ticket transaction. If approval, ticket saving, the outbox insert, or commit fails, no deliverable outbox row remains. Events published outside a transaction are ignored. A direct call to `queueAcceptance` without a transaction is rejected.
-
-The worker reads only committed rows. SMTP runs in a separate transaction for each delivery, so an SMTP outage does not undo a committed approval. Requests persist across application restarts and are queued even while the delivery worker is disabled. Enabling delivery will send eligible queued requests, including older ones.
-
-## SMTP environment variables
+## Environment variables
 
 Use the placeholders in [the root environment example](../.env.example). The backend environment section of [Docker Compose](../docker-compose.yml) passes these variables to the container.
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `ACCEPTANCE_EMAIL_ENABLED` | `false` | Enable SMTP delivery and SMTP health checks |
-| `MAIL_FROM` | `no-reply@eventina.local` | Sender address authorized by your provider |
-| `SMTP_HOST` | `localhost` | SMTP hostname |
+| `MAIL_FROM` | `no-reply@eventina.local` | Sender address authorized by the provider; use the same address as `SMTP_USERNAME` for Gmail |
+| `SMTP_HOST` | `localhost` | SMTP hostname, `smtp.gmail.com` for Eventina Gmail |
 | `SMTP_PORT` | `587` | SMTP port |
 | `SMTP_USERNAME` | empty | SMTP account username |
-| `SMTP_PASSWORD` | empty | SMTP password or provider app password |
+| `SMTP_PASSWORD` | empty | SMTP password or Google App Password |
 | `SMTP_AUTH` | `true` | SMTP authentication |
 | `SMTP_STARTTLS` | `true` | Enable and require STARTTLS |
 | `SMTP_SSL` | `false` | Enable implicit TLS, typically on port 465 |
 | `FRONTEND_BASE_URL` | `http://localhost:3000` | Public frontend origin, optionally including an application prefix |
 | `TICKET_PAGE_PATH` | `/ticket` | Frontend ticket page prefix, without a trailing slash |
-| `ACCEPTANCE_EMAIL_MAX_ATTEMPTS` | `5` | Maximum attempts before automatic retries stop |
-| `ACCEPTANCE_EMAIL_RETRY_DELAY` | `PT1M` | Initial retry delay, in ISO 8601 duration format |
-| `ACCEPTANCE_EMAIL_POLL_INTERVAL` | `PT30S` | Delay between worker batches |
-| `ACCEPTANCE_EMAIL_BATCH_SIZE` | `20` | Maximum deliveries per batch |
+| `CORS_ALLOWED_ORIGINS` | `http://localhost:3000,http://localhost:3001` | Origins allowed to call the backend |
 
-For port 465, set `SMTP_SSL=true` and `SMTP_STARTTLS=false`. For port 587, keep the STARTTLS defaults. Network connection, read, and write timeouts are each five seconds.
+For Gmail, enable 2-Step Verification and create an App Password. Use port `587` with STARTTLS, or port `465` with `SMTP_SSL=true` and `SMTP_STARTTLS=false`. Network connection, read and write timeouts are each five seconds.
 
-For example, `FRONTEND_BASE_URL=https://events.example.com` and `TICKET_PAGE_PATH=/ticket` produce `https://events.example.com/ticket/<encoded access token>`. This is a frontend route; the backend retrieval endpoint supplied by the ticket agent is `/api/tickets/{accessToken}` and requires authentication. The integrated participant page is `/ticket/[accessToken]` and uses the existing login flow. Use the isolated QA stack for local email testing; see [the integration report](docs/qr-ticket-integration-report.md).
+If `FRONTEND_BASE_URL=https://events.example.com` and `TICKET_PAGE_PATH=/ticket`, ticket links target `https://events.example.com/ticket/<encoded access token>`. Invitation links target `https://events.example.com/invitation/<encoded token>`.
 
-The HTML email includes the participant name, event title, start date and time, location, and a **View My Ticket** button. It also includes a plain-text alternative. All dynamic HTML values are escaped and the token is encoded as a URL path segment. Event time is the existing event `LocalDateTime`, without inventing a timezone conversion.
+## Message content
 
-## Failed deliveries and duplicate prevention
+The invitation email contains the inviter, company, role, invitation link and expiry. The ticket email contains the participant name, event title, start date and time, location and a **View My Ticket** button. Both include a plain-text alternative. All dynamic HTML values are escaped and tokens are encoded as URL path segments.
 
-Delivery states are `PENDING`, `FAILED`, and `SENT`. A database row lock serializes workers attempting the same ticket. Once a delivery is marked `SENT`, repeated polling, duplicate events, and retry requests do not resend it. Keep sent rows to preserve this deduplication history.
+## Testing
 
-Failed deliveries retry with exponential backoff: by default one, two, four, and eight minutes after successive failures, stopping after five total attempts. The delay is capped at one day. A failed delivery at its attempt limit remains in the database with no next attempt time. After correcting SMTP configuration, an authorized internal operations workflow can call:
-
-```java
-acceptanceEmailService.retryFailedDelivery(ticketId);
-```
-
-This returns `true` only for a failed delivery, resets its attempt budget, and makes it eligible for the next worker poll. There is no public retry HTTP endpoint. Inspect status using a query that excludes addresses, names, and tokens:
-
-```sql
-SELECT ticket_id, status, attempts, next_attempt_at, sent_at
-FROM acceptance_email_deliveries
-ORDER BY created_at DESC;
-```
-
-SMTP cannot provide an atomic commit with the application database. A process crash after SMTP accepts a message but before `SENT` commits can cause a retry to send a duplicate. The implementation prevents ordinary duplicate approvals and concurrent worker sends; delivery across that crash window is at least once. SMTP acceptance also does not confirm inbox delivery or detect later bounces.
-
-Failure logs contain only the ticket database ID and attempt count. SMTP exception messages and message content are not logged. Keep SMTP debug and Hibernate bind-parameter tracing disabled. Treat the outbox access token and recipient data as private database content with the same access controls as the ticket table.
-
-## Database setup
-
-The current project uses Hibernate `ddl-auto=update`, which creates the outbox table. For environments with schema updates disabled, apply [002_create_acceptance_email_deliveries.sql](src/main/resources/db/manual/002_create_acceptance_email_deliveries.sql) once before deploying. This is a manual schema script, not an automatically applied migration; it follows the ticket branch's manual schema convention.
-
-## Testing without credentials
-
-Run the backend tests from this directory with JDK 21 or newer:
+Run the backend tests from the backend directory with JDK 21 or newer:
 
 ```powershell
 ./mvnw.cmd test
 ```
 
-Tests use an in-memory H2 database and a mocked sender, with no SMTP credentials or PostgreSQL instance. They cover successful commit, rollback, isolation from uncommitted rows, required transactions, duplicate events, concurrent delivery, automatic and manual retries, failure isolation, safe URL configuration, HTML escaping, and actual MIME construction through a mocked `JavaMailSender`.
+Tests use an isolated H2 database and mock the sender interfaces or `JavaMailSender`; they need no SMTP credentials or PostgreSQL instance.
 
-To inspect messages manually, start Mailpit locally:
+To verify real delivery, make sure the untracked `.env` contains the current Eventina Gmail address and App Password, then rebuild the backend image because templates and code are packaged inside the JAR:
 
 ```powershell
-docker run --rm --name eventina-mailpit -p 127.0.0.1:1025:1025 -p 127.0.0.1:8025:8025 axllent/mailpit
+docker compose up -d --build backend
 ```
 
-Set `ACCEPTANCE_EMAIL_ENABLED=true`, `SMTP_HOST=localhost`, `SMTP_PORT=1025`, `SMTP_AUTH=false`, `SMTP_STARTTLS=false`, and `SMTP_SSL=false`. Leave the SMTP username and password empty. When the backend runs in Docker Desktop, use `SMTP_HOST=host.docker.internal` instead. The Mailpit inbox is at `http://localhost:8025`. Approve a pending registration with both backend branches integrated, verify that one acceptance email arrives, and approve it again to verify that no second email is sent.
+Send an invitation from the team page or approve a real participant registration, then check the recipient inbox. Do not use synthetic `@eventina.test` addresses for real Gmail delivery.
+
+## Security
+
+Failure logging must not contain recipient addresses, ticket links, invitation tokens or SMTP exception messages. Keep `spring.mail.properties.mail.debug=false` and Hibernate bind-parameter tracing disabled. The templates and MIME helper escape dynamic values; the access and invitation tokens are private credentials.

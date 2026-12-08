@@ -481,7 +481,7 @@ export default function EventModel({
               <>
                 <div className={styles.field}>
                   <label htmlFor="title">
-                    Titre de l'événement *
+                    Titre de l&apos;événement *
                   </label>
 
                   <input
@@ -533,7 +533,7 @@ export default function EventModel({
                 {/* Objectifs */}
                 <div className={styles.field}>
                   <label>
-                    Objectifs de l'événement (jusqu'à 3)
+                    Objectifs de l&apos;événement (jusqu&apos;à 3)
                   </label>
 
                   {formData.objectives.map(
@@ -703,7 +703,7 @@ export default function EventModel({
                     </strong>
 
                     <span>
-                      Sélectionnez la date et l'heure de début et de fin.
+                      Sélectionnez la date et l&apos;heure de début et de fin.
                     </span>
                   </div>
                 </div>

@@ -8,14 +8,31 @@ import com.example.backend.ticket.TicketIssuedEvent;
 
 @Component
 class TicketIssuedEmailListener {
-    private final AcceptanceEmailService service;
+    private final TicketEmailSender sender;
 
-    TicketIssuedEmailListener(AcceptanceEmailService service) { this.service = service; }
+    TicketIssuedEmailListener(TicketEmailSender sender) {
+        this.sender = sender;
+    }
 
-    // Persist the outbox before commit so a process crash cannot lose the notification.
-    // SMTP is exclusively called by the worker after this row becomes committed/visible.
+    // Sending inside the approval transaction keeps the ticket and its email
+    // consistent: an SMTP failure rolls both back, just like invitations.
     @TransactionalEventListener(phase = TransactionPhase.BEFORE_COMMIT)
     public void onTicketIssued(TicketIssuedEvent event) {
-        service.queueAcceptance(event);
+        requireCompleteDetails(event);
+        sender.send(event);
+    }
+
+    private static void requireCompleteDetails(TicketIssuedEvent event) {
+        if (event == null || event.ticketId() == null || event.ticketId() <= 0
+                || blank(event.recipientEmail()) || blank(event.participantName())
+                || blank(event.eventTitle()) || event.eventDate() == null
+                || blank(event.location()) || blank(event.accessToken())) {
+            throw new IllegalArgumentException(
+                    "Ticket email requires a saved ticket and complete participant/event details");
+        }
+    }
+
+    private static boolean blank(String value) {
+        return value == null || value.isBlank();
     }
 }

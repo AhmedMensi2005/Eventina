@@ -41,7 +41,7 @@ Login accepts only a relative `/ticket/<URL-safe-token>` return destination and 
 
 If an acceptance link shows **Ticket not found**, compare the email's recipient with the signed-in account. A different participant receives the same response as an invalid link to protect the ticket owner's privacy. Use **Sign in with another account** to sign in with the email recipient's account and return to the ticket. Login and signup requests omit any previous session token, so an expired session cannot reject otherwise valid credentials.
 
-The QA runner creates separate `participant-`, `failure-` and `race-` accounts. Each acceptance email belongs to its own recipient; the most recent email may belong to a different test account.
+Acceptance emails are sent synchronously through the shared Eventina Gmail account. Use the recipient's real address when testing live delivery; synthetic `.test` addresses are only useful for tests with a mocked sender.
 
 ## Privacy and printing
 
@@ -60,4 +60,4 @@ npm run lint
 npm run build
 ```
 
-The integration report records executed checks and the existing repository lint failures. Use the isolated PostgreSQL and Mailpit stack and its synthetic accounts for end-to-end testing; see [the integration report](../../../backend/docs/qr-ticket-integration-report.md).
+The integration report records executed checks and the existing repository lint failures. Use the main Docker stack and the Eventina Gmail account for live end-to-end testing; see [the email setup guide](../../../backend/ACCEPTANCE_EMAIL.md).

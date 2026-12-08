@@ -39,15 +39,18 @@ export default function Login() {
 
     try {
       setLoading(true);
-      await login({
+      const session = await login({
         email,
         password,
       });
 
       const returnTo = new URLSearchParams(window.location.search).get("returnTo");
-      // Only ticket paths can override the existing post-login destination.
+      // Only ticket paths can override the role-based post-login destination.
       router.push(returnTo && /^\/ticket\/[A-Za-z0-9_-]{1,2048}$/.test(returnTo)
-        ? returnTo : "/admin/events");
+        ? returnTo
+        : session.user.role === "PARTICIPANT"
+          ? "/events"
+          : "/admin/events");
 
     } catch (err: unknown) {
       const response = isAxiosError(err) ? err.response : undefined;

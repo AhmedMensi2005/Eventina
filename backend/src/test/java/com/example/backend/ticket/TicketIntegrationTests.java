@@ -33,6 +33,7 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.security.test.context.support.WithAnonymousUser;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.event.TransactionPhase;
@@ -44,6 +45,7 @@ import com.example.backend.company.Company;
 import com.example.backend.company.CompanyRepository;
 import com.example.backend.event.Event;
 import com.example.backend.event.EventRepository;
+import com.example.backend.notification.TicketEmailSender;
 import com.example.backend.registration.EventRegistration;
 import com.example.backend.registration.EventRegistration.RegistrationStatus;
 import com.example.backend.registration.RegistrationRepository;
@@ -67,6 +69,7 @@ class TicketIntegrationTests {
     @Autowired PlatformTransactionManager transactionManager;
     @Autowired MockMvc mvc;
     @Autowired CommitListener listener;
+    @MockitoBean TicketEmailSender emailSender;
 
     private EventRegistration registration;
 

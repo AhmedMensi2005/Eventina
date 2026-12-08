@@ -1,26 +1,26 @@
 package com.example.backend.notification;
 
 import java.net.URI;
-import java.time.Duration;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.validation.annotation.Validated;
 
-import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 
+/**
+ * Shared configuration for every Eventina email.
+ *
+ * <p>Invitations and ticket acceptances both use the same sender address and
+ * frontend origin, so they are configured once under {@code eventina.email}.</p>
+ */
 @Validated
 @ConfigurationProperties("eventina.email")
-public record AcceptanceEmailProperties(
-        boolean enabled,
+public record EventinaEmailProperties(
         @NotBlank String from,
         URI frontendBaseUrl,
-        String ticketPath,
-        @Min(1) int maxAttempts,
-        Duration initialRetryDelay,
-        @Min(1) int batchSize) {
+        String ticketPath) {
 
-    public AcceptanceEmailProperties {
+    public EventinaEmailProperties {
         if (frontendBaseUrl == null || frontendBaseUrl.getHost() == null
                 || !("https".equalsIgnoreCase(frontendBaseUrl.getScheme())
                     || "http".equalsIgnoreCase(frontendBaseUrl.getScheme()))
@@ -30,10 +30,6 @@ public record AcceptanceEmailProperties(
         }
         if (ticketPath == null || !ticketPath.matches("/(?:[a-zA-Z0-9_-]+/)*[a-zA-Z0-9_-]+")) {
             throw new IllegalArgumentException("Ticket path must be a relative path such as /tickets without a trailing slash");
-        }
-        if (initialRetryDelay == null || initialRetryDelay.isNegative() || initialRetryDelay.isZero()
-                || initialRetryDelay.compareTo(Duration.ofDays(1)) > 0) {
-            throw new IllegalArgumentException("Initial retry delay must be positive and at most one day");
         }
     }
 }

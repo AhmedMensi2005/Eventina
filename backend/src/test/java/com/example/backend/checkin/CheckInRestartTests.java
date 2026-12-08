@@ -73,8 +73,7 @@ class CheckInRestartTests {
             "--spring.datasource.url=" + url,
             "--spring.datasource.driver-class-name=" + (postgres ? "org.postgresql.Driver" : "org.h2.Driver"),
             "--spring.datasource.username=" + (postgres ? "postgres" : "sa"), "--spring.datasource.password=",
-            "--spring.jpa.hibernate.ddl-auto=" + ddl, "--spring.jpa.open-in-view=false",
-            "--eventina.email.enabled=false");
+            "--spring.jpa.hibernate.ddl-auto=" + ddl, "--spring.jpa.open-in-view=false");
     }
 
     private Ticket seed(ConfigurableApplicationContext context) {

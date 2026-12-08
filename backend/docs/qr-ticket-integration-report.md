@@ -1,5 +1,7 @@
 # QR ticket integration and QA report
 
+> **Historical note:** the Mailpit-based QA harness and its Compose files were removed when Eventina moved all mail to the shared Gmail SMTP account. Commands and inbox references below describe the original validation run. Current setup: [ACCEPTANCE_EMAIL.md](../ACCEPTANCE_EMAIL.md).
+
 The backend ticket, acceptance email and participant page implementations are integrated on `feature/qr-ticket`. The participant journey works against an isolated PostgreSQL and Mailpit deployment. Backend tests, ticket frontend tests, TypeScript, production builds and lint for changed frontend files pass. Full repository lint still fails on six errors and two warnings in unchanged source files, so the repository is not fully green.
 
 Validation date: 28 November 2026. No remote push or merge into a protected branch was performed.

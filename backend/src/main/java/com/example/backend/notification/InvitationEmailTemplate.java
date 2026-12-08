@@ -17,24 +17,23 @@ import com.example.backend.invitation.Invitation;
 /**
  * Renders the invitation email from the shared HTML template.
  *
- * <p>This mirrors {@link AcceptanceEmailTemplate}: one classpath template,
- * a single substitution pass, and an escaped HTML body plus a plain-text
- * alternative. The invitation URL is built from the same
- * {@code eventina.email.frontend-base-url} used by ticket emails.</p>
+ * <p>One classpath template, a single substitution pass, and an escaped HTML
+ * body plus a plain-text alternative. The invitation URL uses the same
+ * {@code eventina.email.frontend-base-url} as ticket emails.</p>
  */
 @Component
 class InvitationEmailTemplate {
     private static final Pattern PLACEHOLDER = Pattern.compile("\\{\\{([a-zA-Z]+)\\}\\}");
     private final String template;
-    private final AcceptanceEmailProperties properties;
+    private final EventinaEmailProperties properties;
 
-    InvitationEmailTemplate(AcceptanceEmailProperties properties) throws IOException {
+    InvitationEmailTemplate(EventinaEmailProperties properties) throws IOException {
         this.properties = properties;
         template = new ClassPathResource("templates/email/invitation.html")
                 .getContentAsString(StandardCharsets.UTF_8);
     }
 
-    Content render(Invitation invitation, String inviterName) {
+    EmailContent render(Invitation invitation, String inviterName) {
         String base = properties.frontendBaseUrl().toASCIIString().replaceAll("/+$", "");
         String invitationUrl = base + "/invitation/"
                 + UriUtils.encodePathSegment(invitation.getToken(), StandardCharsets.UTF_8);
@@ -57,11 +56,6 @@ class InvitationEmailTemplate {
                 + "\n\nThis link expires on " + expiresAt + "."
                 + "\n\nIf you were not expecting this invitation, you can ignore this email."
                 + "\n\nThe Eventina Team";
-        return new Content(plain, html);
-    }
-
-    record Content(String plain, String html) {
-        @Override
-        public String toString() { return "InvitationEmailContent[redacted]"; }
+        return new EmailContent(plain, html);
     }
 }

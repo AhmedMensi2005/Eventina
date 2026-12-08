@@ -47,7 +47,7 @@ function EventLayoutContent({
         <section className={styles.mainContent}>
           {loading && (
             <p className={styles.state}>
-              Chargement de l'événement...
+              Chargement de l&apos;événement...
             </p>
           )}
 
@@ -80,7 +80,7 @@ export default function ParticipantEventLayout({
     <Suspense
       fallback={
         <main className={styles.state}>
-          Chargement de l'événement...
+          Chargement de l&apos;événement...
         </main>
       }
     >

@@ -31,25 +31,17 @@ export function EventDetailsProvider({
 }) {
   const params = useParams<{ id: string }>();
   const eventId = Number(params.id);
+  const invalidEventId = !Number.isInteger(eventId) || eventId <= 0;
 
   const [event, setEvent] = useState<Event | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const reloadEvent = useCallback(async () => {
-    if (!Number.isInteger(eventId) || eventId <= 0) {
-      setEvent(null);
-      setError("Identifiant de l'événement invalide.");
-      setLoading(false);
-      return;
-    }
-
+  const fetchEvent = useCallback(async () => {
     try {
-      setLoading(true);
-      setError("");
-
       const data = await eventService.getAvailableEventById(eventId);
       setEvent(data);
+      setError(null);
     } catch (err) {
       console.error("Erreur chargement événement :", err);
       setEvent(null);
@@ -59,17 +51,44 @@ export function EventDetailsProvider({
     }
   }, [eventId]);
 
+  const reloadEvent = useCallback(async () => {
+    if (invalidEventId) return;
+    setLoading(true);
+    setError(null);
+    await fetchEvent();
+  }, [fetchEvent, invalidEventId]);
+
   useEffect(() => {
-    void reloadEvent();
-  }, [reloadEvent]);
+    if (invalidEventId) return;
+    let cancelled = false;
+    eventService
+      .getAvailableEventById(eventId)
+      .then((data) => {
+        if (cancelled) return;
+        setEvent(data);
+        setError(null);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        console.error("Erreur chargement événement :", err);
+        setEvent(null);
+        setError("Impossible de charger cet événement.");
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [eventId, invalidEventId]);
 
   return (
     <EventDetailsContext.Provider
       value={{
         event,
         eventId,
-        loading,
-        error,
+        loading: invalidEventId ? false : loading,
+        error: invalidEventId ? "Identifiant de l'événement invalide." : error,
         reloadEvent,
       }}
     >

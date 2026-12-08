@@ -12,7 +12,7 @@ interface JoinFormPageProps {
 async function JoinFormContent({ params }: JoinFormPageProps) {
   const { id } = await params;
 
-  return <JoinForm eventId={Number(id)} />;
+  return <JoinForm eventId={Number(id)} canEdit />;
 }
 
 export default function JoinFormPage({ params }: JoinFormPageProps) {

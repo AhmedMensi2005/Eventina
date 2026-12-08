@@ -1,5 +1,7 @@
 # Event loading and registration diagnostic report
 
+> **Historical note:** the Mailpit-based QA harness and its Compose files were removed when Eventina moved all mail to the shared Gmail SMTP account. References below describe the original validation run; the main application now sends through Eventina Gmail. Current setup: [ACCEPTANCE_EMAIL.md](../ACCEPTANCE_EMAIL.md).
+
 Initial diagnostic: 4 December 2026. Latest fixes and verification: 5 December 2026, Africa/Tunis.
 
 Event loading and creation are repaired. Joining, registration approval, ticket issuance and acceptance email delivery were verified against PostgreSQL and Mailpit in the isolated QA stack. The main application's email delivery remains disabled by its existing configuration.

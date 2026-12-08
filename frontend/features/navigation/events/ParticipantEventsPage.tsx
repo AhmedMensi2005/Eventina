@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { eventService } from "@/services/event.service";
 import type { Event } from "@/types/event";
@@ -15,24 +15,46 @@ export default function ParticipantEventsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  async function loadEvents() {
+  const loadEvents = useCallback(async () => {
     try {
-      setLoading(true);
-      setError("");
-
       const data = await eventService.getAvailableEvents();
       setEvents(data);
+      setError("");
     } catch (err) {
       console.error("Erreur chargement événements :", err);
       setError("Impossible de charger les événements disponibles.");
     } finally {
       setLoading(false);
     }
-  }
+  }, []);
 
   useEffect(() => {
-    void loadEvents();
+    let cancelled = false;
+    eventService
+      .getAvailableEvents()
+      .then((data) => {
+        if (cancelled) return;
+        setEvents(data);
+        setError("");
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        console.error("Erreur chargement événements :", err);
+        setError("Impossible de charger les événements disponibles.");
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, []);
+
+  function retry() {
+    setLoading(true);
+    setError("");
+    void loadEvents();
+  }
 
   return (
     <main className={styles.page}>
@@ -66,7 +88,7 @@ export default function ParticipantEventsPage() {
           <button
             type="button"
             className={styles.retryButton}
-            onClick={() => void loadEvents()}
+            onClick={retry}
           >
             Réessayer
           </button>

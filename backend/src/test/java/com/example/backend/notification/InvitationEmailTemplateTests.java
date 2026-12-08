@@ -3,7 +3,6 @@ package com.example.backend.notification;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.net.URI;
-import java.time.Duration;
 import java.time.Instant;
 
 import com.example.backend.company.Company;
@@ -32,8 +31,7 @@ class InvitationEmailTemplateTests {
         assertThat(content.toString()).doesNotContain("private-token");
     }
 
-    private AcceptanceEmailProperties properties(String baseUrl) {
-        return new AcceptanceEmailProperties(true, "eventina.mail@gmail.com", URI.create(baseUrl), "/ticket",
-                5, Duration.ofMinutes(1), 20);
+    private EventinaEmailProperties properties(String baseUrl) {
+        return new EventinaEmailProperties("eventina.mail@gmail.com", URI.create(baseUrl), "/ticket");
     }
 }

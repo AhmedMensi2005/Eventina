@@ -76,7 +76,7 @@ export default function ParticipantEventCard({ event }: Props) {
           className={styles.viewButton}
           href={`/events/${event.id}`}
         >
-          Consulter l'événement →
+          Consulter l&apos;événement →
         </Link>
       </div>
     </article>

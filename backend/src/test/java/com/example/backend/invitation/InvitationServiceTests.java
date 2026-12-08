@@ -161,6 +161,17 @@ class InvitationServiceTests {
     }
 
     @Test
+    void companyCanHaveMultiplePendingInvitations() {
+        invitationService.invite(new InviteUserRequest("first@example.com", StaffRole.ORGANIZER));
+        invitationService.invite(new InviteUserRequest("second@example.com", StaffRole.MANAGER));
+
+        assertThat(userRepository.findByEmailIgnoreCase("first@example.com")).isPresent();
+        assertThat(userRepository.findByEmailIgnoreCase("second@example.com")).isPresent();
+        assertThat(invitationRepository.count()).isEqualTo(2);
+        verify(emailSender, times(2)).send(any(Invitation.class), anyString());
+    }
+
+    @Test
     void adminCanChangeTheRoleOfAPendingInvitation() {
         invitationService.invite(new InviteUserRequest("switch@example.com", StaffRole.ORGANIZER));
         invitationService.invite(new InviteUserRequest("switch@example.com", StaffRole.MANAGER));

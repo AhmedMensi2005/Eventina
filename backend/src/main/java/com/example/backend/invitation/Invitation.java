@@ -14,6 +14,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 
@@ -40,7 +41,8 @@ public class Invitation {
     @Column(nullable = false, length = 20)
     private StaffRole role;
 
-    @OneToOne(fetch = FetchType.LAZY, optional = false)
+    // A company can have many pending invitations; only the invited user is unique.
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "company_id", nullable = false)
     private Company company;
 

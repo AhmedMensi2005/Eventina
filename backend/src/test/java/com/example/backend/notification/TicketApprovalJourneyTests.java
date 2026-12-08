@@ -42,7 +42,6 @@ import com.example.backend.ticket.*;
 import com.example.backend.user.*;
 
 @SpringBootTest(properties = {
-    "eventina.email.enabled=true",
     "eventina.cors.allowed-origins=http://localhost:3100",
     "spring.datasource.url=jdbc:h2:mem:ticket-journey;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;LOCK_TIMEOUT=10000"
 })
@@ -52,8 +51,6 @@ class TicketApprovalJourneyTests {
     @Autowired RegistrationService service;
     @Autowired RegistrationRepository registrations;
     @Autowired TicketRepository tickets;
-    @Autowired AcceptanceEmailRepository outbox;
-    @Autowired AcceptanceEmailWorker worker;
     @Autowired EventRepository events;
     @Autowired UserRepository users;
     @Autowired CompanyRepository companies;
@@ -61,7 +58,7 @@ class TicketApprovalJourneyTests {
     @Autowired AnswerRepository answers;
     @Autowired PlatformTransactionManager transactionManager;
     @Autowired MockMvc mvc;
-    @MockitoBean AcceptanceEmailSender sender;
+    @MockitoBean TicketEmailSender sender;
     Event event;
     Participant participant;
     EventRegistration registration;
@@ -69,7 +66,7 @@ class TicketApprovalJourneyTests {
     @BeforeEach
     void setUp() {
         reset(sender);
-        outbox.deleteAll(); answers.deleteAll(); tickets.deleteAll(); registrations.deleteAll();
+        answers.deleteAll(); tickets.deleteAll(); registrations.deleteAll();
         questions.deleteAll(); events.deleteAll(); users.deleteAll();
         companies.deleteAll();
         Company company = new Company();
@@ -92,7 +89,7 @@ class TicketApprovalJourneyTests {
     @Test
     void joinAnswersApprovalPersistenceEmailAndRetrievalWorkTogether() throws Exception {
         assertThat(registration.getStatus()).isEqualTo(EventRegistration.RegistrationStatus.PENDING);
-        assertThat(tickets.count()).isZero(); assertThat(outbox.count()).isZero();
+        assertThat(tickets.count()).isZero();
         Question question = new Question();
         question.setContent("Why attend?"); question.setType(Question.QuestionType.EVENT_SPECIFIC);
         question.setEvent(event); questions.saveAndFlush(question);
@@ -108,17 +105,8 @@ class TicketApprovalJourneyTests {
             "organizer@example.test", "unused", List.of(new SimpleGrantedAuthority("ROLE_ORGANIZER"))));
         TicketResponse first = service.approve(registration.getId());
         assertThat(service.approve(registration.getId())).isEqualTo(first);
-        assertThat(tickets.count()).isEqualTo(1); assertThat(outbox.count()).isEqualTo(1);
-        verifyNoInteractions(sender);
-        doAnswer(invocation -> {
-            assertThat(registrations.findById(registration.getId()).orElseThrow().getStatus())
-                .isEqualTo(EventRegistration.RegistrationStatus.CONFIRMED);
-            assertThat(tickets.findById(first.id())).isPresent();
-            return null;
-        }).when(sender).send(any());
-        worker.dispatchDueEmails(); worker.dispatchDueEmails();
+        assertThat(tickets.count()).isEqualTo(1);
         verify(sender, times(1)).send(any());
-        assertThat(outbox.findById(first.id()).orElseThrow().getStatus()).isEqualTo(AcceptanceEmailDelivery.Status.SENT);
         mvc.perform(get(first.ticketPath()).with(jwt().jwt(token -> token.subject(participant.getEmail()))))
             .andExpect(status().isOk()).andExpect(header().string("Cache-Control", "no-store"))
             .andExpect(jsonPath("$.qrToken").value(first.qrToken()))
@@ -126,34 +114,27 @@ class TicketApprovalJourneyTests {
     }
 
     @Test
-    void rollbackRemovesApprovalTicketAndNotification() {
+    void rollbackRemovesApprovalTicketAndDoesNotSendEmail() {
         new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
             service.approve(registration.getId()); status.setRollbackOnly();
         });
-        assertThat(tickets.count()).isZero(); assertThat(outbox.count()).isZero();
+        assertThat(tickets.count()).isZero();
         assertThat(registrations.findById(registration.getId()).orElseThrow().getStatus())
             .isEqualTo(EventRegistration.RegistrationStatus.PENDING);
-        worker.dispatchDueEmails(); verifyNoInteractions(sender);
+        verifyNoInteractions(sender);
     }
 
     @Test
-    void smtpFailureRetainsApprovalAndRetrySendsWithoutIssuingAnotherTicket() {
-        TicketResponse ticket = service.approve(registration.getId());
+    void smtpFailureRollsBackApprovalAndTicket() {
         doThrow(new MailSendException("SMTP unavailable")).when(sender).send(any());
-        worker.dispatchDueEmails();
-        assertThat(outbox.findById(ticket.id()).orElseThrow().getStatus()).isEqualTo(AcceptanceEmailDelivery.Status.FAILED);
-        assertThat(service.approve(registration.getId()).id()).isEqualTo(ticket.id());
+        assertThatThrownBy(() -> service.approve(registration.getId())).isInstanceOf(MailSendException.class);
+        assertThat(tickets.count()).isZero();
         assertThat(registrations.findById(registration.getId()).orElseThrow().getStatus())
-            .isEqualTo(EventRegistration.RegistrationStatus.CONFIRMED);
-        new TransactionTemplate(transactionManager).executeWithoutResult(status ->
-            outbox.findForUpdate(ticket.id()).orElseThrow().markFailed(java.time.Instant.now().minusSeconds(1)));
-        doNothing().when(sender).send(any()); worker.dispatchDueEmails();
-        assertThat(outbox.findById(ticket.id()).orElseThrow().getStatus()).isEqualTo(AcceptanceEmailDelivery.Status.SENT);
-        verify(sender, times(2)).send(any()); assertThat(tickets.count()).isEqualTo(1);
+            .isEqualTo(EventRegistration.RegistrationStatus.PENDING);
     }
 
     @Test
-    void concurrentApprovalsCreateExactlyOneTicketAndOutboxRow() throws Exception {
+    void concurrentApprovalsCreateExactlyOneTicketAndSendOneEmail() throws Exception {
         CountDownLatch start = new CountDownLatch(1);
         try (var executor = Executors.newFixedThreadPool(2)) {
             var first = executor.submit(() -> approveConcurrently(start));
@@ -161,8 +142,8 @@ class TicketApprovalJourneyTests {
             start.countDown();
             assertThat(first.get(15, TimeUnit.SECONDS)).isEqualTo(second.get(15, TimeUnit.SECONDS));
         }
-        assertThat(tickets.count()).isEqualTo(1); assertThat(outbox.count()).isEqualTo(1);
-        worker.dispatchDueEmails(); verify(sender, times(1)).send(any());
+        assertThat(tickets.count()).isEqualTo(1);
+        verify(sender, times(1)).send(any());
     }
 
     private TicketResponse approveConcurrently(CountDownLatch start) throws Exception {
@@ -177,7 +158,7 @@ class TicketApprovalJourneyTests {
         registration.setStatus(EventRegistration.RegistrationStatus.CANCELLED);
         registrations.saveAndFlush(registration);
         mvc.perform(post("/api/registrations/{id}/approve", registration.getId())).andExpect(status().isConflict());
-        assertThat(tickets.count()).isZero(); assertThat(outbox.count()).isZero(); verifyNoInteractions(sender);
+        assertThat(tickets.count()).isZero(); verifyNoInteractions(sender);
     }
 
     @Test
@@ -247,7 +228,7 @@ class TicketApprovalJourneyTests {
             .param("userId", staff.getId().toString()))
             .andExpect(status().isBadRequest());
         assertThat(registrations.count()).isEqualTo(1);
-        assertThat(tickets.count()).isZero(); assertThat(outbox.count()).isZero();
+        assertThat(tickets.count()).isZero();
     }
 
     @Test
@@ -275,7 +256,7 @@ class TicketApprovalJourneyTests {
             .andExpect(jsonPath("$.user.id").value(another.getId()))
             .andExpect(jsonPath("$.participant.id").value(another.getId()))
             .andExpect(jsonPath("$.user.password").doesNotExist());
-        assertThat(tickets.count()).isZero(); assertThat(outbox.count()).isZero();
+        assertThat(tickets.count()).isZero();
     }
 
     @Test
@@ -300,7 +281,7 @@ class TicketApprovalJourneyTests {
             .andExpect(jsonPath("$.participant.password").doesNotExist());
         assertThat(registrations.findById(registration.getId()).orElseThrow().getStatus())
             .isEqualTo(EventRegistration.RegistrationStatus.CANCELLED);
-        assertThat(tickets.count()).isZero(); assertThat(outbox.count()).isZero();
+        assertThat(tickets.count()).isZero();
     }
 
     @ParameterizedTest
@@ -312,7 +293,7 @@ class TicketApprovalJourneyTests {
             .andExpect(status().isForbidden());
         assertThat(registrations.findById(registration.getId()).orElseThrow().getStatus())
             .isEqualTo(EventRegistration.RegistrationStatus.PENDING);
-        assertThat(tickets.count()).isZero(); assertThat(outbox.count()).isZero();
+        assertThat(tickets.count()).isZero();
     }
 
     @Test
@@ -333,10 +314,10 @@ class TicketApprovalJourneyTests {
     }
 
     @Test
-    void failedOutboxValidationRollsBackRealApproval() {
+    void invalidEventDetailsRollBackApprovalBeforeSending() {
         event.setLocation(""); events.saveAndFlush(event);
         assertThatThrownBy(() -> service.approve(registration.getId())).isInstanceOf(IllegalArgumentException.class);
-        assertThat(tickets.count()).isZero(); assertThat(outbox.count()).isZero();
+        assertThat(tickets.count()).isZero();
         assertThat(registrations.findById(registration.getId()).orElseThrow().getStatus())
             .isEqualTo(EventRegistration.RegistrationStatus.PENDING);
     }

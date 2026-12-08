@@ -16,11 +16,13 @@ import styles from "./JoinForm.module.css";
 
 interface JoinFormProps {
   eventId: number;
+  /** Staff can edit questions; participants only see the public registration form. */
+  canEdit?: boolean;
 }
 
 type AnswerValue = string | string[];
 
-export default function JoinForm({ eventId }: JoinFormProps) {
+export default function JoinForm({ eventId, canEdit = false }: JoinFormProps) {
   const [forum, setForum] = useState<JoinForum | null>(null);
   const [questions, setQuestions] = useState<JoinQuestionDraft[]>([]);
   const [draftQuestions, setDraftQuestions] = useState<JoinQuestionDraft[]>([]);
@@ -372,87 +374,97 @@ export default function JoinForm({ eventId }: JoinFormProps) {
         <>
           <header className={styles.header}>
             <div>
-              <p className={styles.eyebrow}>EVENT MANAGEMENT</p>
-              <h1>Join Form</h1>
+              <p className={styles.eyebrow}>
+                {canEdit ? "EVENT MANAGEMENT" : "EVENT REGISTRATION"}
+              </p>
+              <h1>{canEdit ? "Join Form" : forum?.title ?? "Registration form"}</h1>
               <p className={styles.subtitle}>
-                Manage the questions attendees answer when joining your event.
+                {canEdit
+                  ? "Manage the questions attendees answer when joining your event."
+                  : "Complete the form below to register for this event."}
               </p>
             </div>
 
-            <button
-              type="button"
-              className={styles.primaryButton}
-              onClick={startEditing}
-            >
-              Edit form
-            </button>
+            {canEdit && (
+              <button
+                type="button"
+                className={styles.primaryButton}
+                onClick={startEditing}
+              >
+                Edit form
+              </button>
+            )}
           </header>
 
           <section className={styles.preview}>
-            <div className={styles.sectionHeading}>
-              <div>
-                <h2>{forum?.title ?? "Registration form"}</h2>
-                <p>Complete the form below to register for this event.</p>
+            {canEdit && (
+              <div className={styles.sectionHeading}>
+                <div>
+                  <h2>{forum?.title ?? "Registration form"}</h2>
+                  <p>Complete the form below to register for this event.</p>
+                </div>
+
+                <span className={styles.questionCount}>
+                  {questions.length}{" "}
+                  {questions.length === 1 ? "question" : "questions"}
+                </span>
               </div>
+            )}
 
-              <span className={styles.questionCount}>
-                {questions.length}{" "}
-                {questions.length === 1 ? "question" : "questions"}
-              </span>
-            </div>
-
-            {questions.length === 0 ? (
+            {questions.length === 0 && canEdit && (
               <p className={styles.emptyState}>
                 No registration questions have been added yet.
               </p>
-            ) : (
-              <form
-                className={styles.questionList}
-                onSubmit={handleSubmit}
-              >
-                {questions.map((question) => (
-                  <div
-                    key={question.id}
-                    className={styles.questionField}
-                  >
-                    {question.inputType !== "CHECKBOX" && (
-                      <label
-                        htmlFor={`question-${question.id}`}
-                        className={styles.fieldLabel}
-                      >
-                        {question.content}
-
-                        {question.required && (
-                          <span className={styles.requiredMark}>*</span>
-                        )}
-                      </label>
-                    )}
-
-                    {renderQuestionField(question)}
-
-                    {question.helpText && (
-                      <p className={styles.fieldHelp}>
-                        {question.helpText}
-                      </p>
-                    )}
-                  </div>
-                ))}
-
-                {submitError && (
-                  <p className={styles.error}>{submitError}</p>
-                )}
-
-                {success && <p>{success}</p>}
-
-                <button
-                  type="submit"
-                  className={styles.primaryButton}
-                  disabled={submitting}
-                >
-                  {submitting ? "Submitting..." : "Submit Answers"}
-                </button>
-              </form>
             )}
+
+            <form
+              className={styles.questionList}
+              onSubmit={handleSubmit}
+            >
+              {questions.map((question) => (
+                <div
+                  key={question.id}
+                  className={styles.questionField}
+                >
+                  {question.inputType !== "CHECKBOX" && (
+                    <label
+                      htmlFor={`question-${question.id}`}
+                      className={styles.fieldLabel}
+                    >
+                      {question.content}
+
+                      {question.required && (
+                        <span className={styles.requiredMark}>*</span>
+                      )}
+                    </label>
+                  )}
+
+                  {renderQuestionField(question)}
+
+                  {question.helpText && (
+                    <p className={styles.fieldHelp}>
+                      {question.helpText}
+                    </p>
+                  )}
+                </div>
+              ))}
+
+              {submitError && (
+                <p className={styles.error}>{submitError}</p>
+              )}
+
+              {success && <p>{success}</p>}
+
+              <button
+                type="submit"
+                className={styles.primaryButton}
+                disabled={submitting}
+              >
+                {submitting
+                  ? "Submitting..."
+                  : canEdit ? "Submit Answers" : "Register for this event"}
+              </button>
+            </form>
           </section>
         </>
       )}

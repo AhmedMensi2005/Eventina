@@ -64,7 +64,7 @@ TicketIssuedEvent(
 
 `participantName` joins the first and last names with a space; `eventDate` is the event start time. The record's `toString()` returns only `TicketIssuedEvent[ticketId=<id>]`. Consumers must not log event fields or tokens.
 
-The agreed email integration uses `@TransactionalEventListener(phase = TransactionPhase.BEFORE_COMMIT)` to call `AcceptanceEmailService.queueAcceptance(...)`. That method requires `Propagation.MANDATORY` and inserts a durable outbox row with `ticket_id` as its primary key in the existing transaction. A listener exception rolls back both approval and ticket issuance. The worker processes only committed rows, using a pessimistic row lock and `Propagation.REQUIRES_NEW` for each row, and retries delivery failures. Do not send email inside the listener. Repeated approval and a failed ticket save publish no new event. The integrated email service implements the listener, outbox, and worker.
+The email integration uses `@TransactionalEventListener(phase = TransactionPhase.BEFORE_COMMIT)`. The listener validates the event and calls `TicketEmailSender.send(...)`, which renders the HTML template and sends synchronously through the shared Eventina SMTP account. A listener or SMTP exception rolls back both approval and ticket issuance, matching the invitation flow. Repeated approval and a failed ticket save publish no new event, so no duplicate email is sent. See [the email setup guide](../ACCEPTANCE_EMAIL.md).
 
 ## Persistence and lifecycle
 

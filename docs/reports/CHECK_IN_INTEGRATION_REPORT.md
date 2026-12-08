@@ -1,5 +1,7 @@
 # Eventina — Check-in integration report
 
+> **Historical note:** the Mailpit-based QA harness and its Compose files were removed when Eventina moved all mail to the shared Gmail SMTP account. Commands and inbox references below describe the original validation run. Current setup: [backend/ACCEPTANCE_EMAIL.md](../../backend/ACCEPTANCE_EMAIL.md).
+
 ## Verdict: READY WITH KNOWN LIMITATIONS
 
 Approved integration is complete on `integration/check-in`. API and UI were merged sequentially, backend checks passed before the UI merge, and the integrated production frontend/backend/PostgreSQL/Mailpit workflow was exercised in a separate Docker project. Physical-camera/device verification remains NOT TESTED. Pre-existing unrelated navigation defects remain documented below. No push or merge into develop/main was performed.

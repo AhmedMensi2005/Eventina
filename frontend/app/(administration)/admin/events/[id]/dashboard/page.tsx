@@ -1,3 +1,5 @@
+export const instant = false;
+
 import { Suspense } from "react";
 import EventDashboard from "@/features/event_management/dashboard/EventDashboard";
 
