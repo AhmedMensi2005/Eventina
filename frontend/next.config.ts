@@ -14,6 +14,10 @@ const nextConfig: NextConfig = {
     incomingRequests: { ignore: [/^\/ticket\//, /^\/api\/(?:backend\/api\/)?tickets\//, /^\/login(?:\?|$)/] },
   },
 
+  async redirects() {
+    return [{ source: "/teams", destination: "/admin/team", permanent: false }];
+  },
+
   async headers() {
     return [
       {

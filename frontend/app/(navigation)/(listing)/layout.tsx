@@ -1,5 +1,7 @@
-﻿import Link from "next/link";
+import Link from "next/link";
 import navbar from "@/features/admin/navbar/AdminNavbar.module.css";
+import { Suspense } from "react";
+import ListingNavigation, { ListingNavigationFallback } from "./ListingNavigation";
 import SessionAction from "./SessionAction";
 import styles from "./layout.module.css";
 
@@ -9,10 +11,7 @@ export default function ListingLayout({ children }: { children: React.ReactNode 
       <header className={navbar.header} style={{ position: "sticky" }}>
         <div className={navbar.container}>
           <Link href="/" className={navbar.logo}>Eventina</Link>
-          <nav className={styles.navigation} aria-label="Navigation publique">
-            <Link href="/events" className={styles.discover}>Événements</Link>
-            <a href="#about" className={navbar.navLink}>À propos</a>
-          </nav>
+          <Suspense fallback={<ListingNavigationFallback />}><ListingNavigation /></Suspense>
           <SessionAction />
         </div>
       </header>

@@ -5,6 +5,7 @@ import { eventService } from "@/services/event.service";
 import type { Event } from "@/types/event";
 import EmptyState from "@/components/shared/EmptyState/EmptyState";
 import ParticipantEventCard from "./ParticipantEventCard";
+import PublicEventFilters, { getPublicEventCategories, matchesPublicEventFilters } from "./PublicEventFilters";
 import styles from "./ParticipantEventsPage.module.css";
 
 export default function ParticipantEventsPage() {
@@ -33,16 +34,10 @@ export default function ParticipantEventsPage() {
     return () => { active = false; };
   }, [attempt]);
 
-  const categories = Array.from(new Set(events.map((event) => event.categorie).filter(Boolean))).sort();
+  const categories = getPublicEventCategories(events);
   const locations = Array.from(new Set(events.map((event) => event.location).filter(Boolean))).sort();
   const filtered = events.filter((event) => {
-    const start = new Date(event.startsAt);
-    const matchesDate = !date
-      || (now !== null && date === "upcoming" && start >= now)
-      || (now !== null && date === "month" && start.getMonth() === now.getMonth() && start.getFullYear() === now.getFullYear());
-
-    return matchesDate
-      && (!category || category === event.categorie)
+    return matchesPublicEventFilters(event, category, date, now)
       && (!location || location === event.location)
       && [event.title, event.description, event.location, event.categorie]
         .some((value) => value?.toLowerCase().includes(query));
@@ -87,19 +82,7 @@ export default function ParticipantEventsPage() {
               {locations.map((item) => <option key={item}>{item}</option>)}
             </select>
           </label>
-          <label>Catégorie
-            <select value={category} onChange={(event) => setCategory(event.target.value)}>
-              <option value="">Toutes les catégories</option>
-              {categories.map((item) => <option key={item}>{item}</option>)}
-            </select>
-          </label>
-          <label>Date
-            <select value={date} onChange={(event) => setDate(event.target.value)}>
-              <option value="">Toutes les dates</option>
-              <option value="upcoming">À venir</option>
-              <option value="month">Ce mois-ci</option>
-            </select>
-          </label>
+          <PublicEventFilters {...{ categories, category, date, setCategory, setDate }} />
         </div>
       </section>
 

@@ -6,9 +6,9 @@ The `/ticket/[accessToken]` route uses Eventina's existing design and requires t
 
 Docker uses `NEXT_PUBLIC_API_URL=/api/backend` and `BACKEND_URL=http://backend:8080`. Next.js forwards `/api/backend/:path*` to the backend without dropping its `/api` prefix. Direct local development can use `NEXT_PUBLIC_API_URL=http://localhost:8080` instead. The backend CORS allowlist must include the frontend origin.
 
-Acceptance email links use `FRONTEND_BASE_URL` and `TICKET_PAGE_PATH=/ticket`. Both backend CORS layers read `CORS_ALLOWED_ORIGINS`. Ticket mocks require explicit `NEXT_PUBLIC_TICKET_USE_MOCKS=true`, work only in development, and never run in production. They recognize `demo-approved`, `demo-invalid`, `demo-revoked`, and `demo-error`.
+Acceptance email links use `FRONTEND_BASE_URL` and `TICKET_PAGE_PATH=/ticket`. Both backend CORS layers read `CORS_ALLOWED_ORIGINS`. Tickets always use the backend.
 
-The Join Form retains its local demo mode. Set `NEXT_PUBLIC_JOIN_USE_MOCKS=false` to load real questions and create the authenticated participant's registration before submitting answers. Docker sets this mode automatically. Real registrations use the ID returned by Spring Boot.
+Join forms load questions and submit registrations through Spring Boot.
 
 ## API contract
 
