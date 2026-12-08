@@ -107,16 +107,10 @@ test("rejects malformed access tokens before contacting the API", async () => {
     assert.deepEqual(await fetchTicket(token), { state: "invalid" });
   assert.equal(fetchMock.mock.callCount(), 0);
 });
-test("development mocks require explicit opt-in and recognize only demo tokens", async () => {
+test("demo tokens cannot bypass authentication in development", async () => {
   Object.assign(process.env, { NODE_ENV: "development", NEXT_PUBLIC_TICKET_USE_MOCKS: "true" });
   delete process.env.TICKET_API_URL;
-  const fetchMock = respond(backendTicket);
-  const result = await getTicket("demo-approved");
-  assert.ok(result.state === "approved" && result.isMock);
-  assert.deepEqual(await getTicket("demo-revoked"), { state: "revoked" });
-  assert.deepEqual(await getTicket("random-token"), { state: "invalid" });
-  assert.equal(fetchMock.mock.callCount(), 0);
-  delete process.env.NEXT_PUBLIC_TICKET_USE_MOCKS;
+  respond(backendTicket);
   assert.deepEqual(await getTicket("demo-approved"), { state: "unauthenticated" });
 });
 test("production never exposes demo tickets", async () => {

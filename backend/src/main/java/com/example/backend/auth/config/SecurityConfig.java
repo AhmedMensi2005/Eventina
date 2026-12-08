@@ -63,6 +63,12 @@ public class SecurityConfig {
 
                 .requestMatchers(
                     HttpMethod.GET,
+                    "/api/companies/available",
+                    "/api/companies/available/{id}"
+                ).permitAll()
+
+                .requestMatchers(
+                    HttpMethod.GET,
                     "/api/invitations/validate"
                 ).permitAll()
 

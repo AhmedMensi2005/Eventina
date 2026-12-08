@@ -1,21 +1,31 @@
-
 import api from "./api";
 
-export interface ScheduleItem {
-  id: number;
-  eventId: number;
+export interface ScheduleInput {
   title: string;
-  description: string;
+  description: string | null;
   startsAt: string;
   endsAt: string;
 }
 
-export const planningService = {
-  async getSchedule(eventId: number): Promise<ScheduleItem[]> {
-    const response = await api.get<ScheduleItem[]>("/schedule", {
-      params: { eventId },
-    });
+export interface ScheduleItem extends ScheduleInput {
+  id: number;
+  eventId: number;
+}
 
-    return response.data;
+function scheduleUrl(eventId: number) {
+  return `/api/events/${eventId}/schedule`;
+}
+
+export const planningService = {
+  async getSchedule(eventId: number, signal?: AbortSignal) {
+    return (await api.get<ScheduleItem[]>(scheduleUrl(eventId), { signal })).data;
+  },
+
+  async create(eventId: number, input: ScheduleInput) {
+    return (await api.post<ScheduleItem>(scheduleUrl(eventId), input)).data;
+  },
+
+  async update(eventId: number, itemId: number, input: ScheduleInput) {
+    return (await api.put<ScheduleItem>(`${scheduleUrl(eventId)}/${itemId}`, input)).data;
   },
 };

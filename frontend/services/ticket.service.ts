@@ -1,4 +1,3 @@
-import { getMockTicket } from "@/features/ticket/ticket.mock";
 import type { Ticket, TicketResult } from "@/types/ticket";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -44,12 +43,6 @@ export async function getTicket(accessToken: string, bearerToken?: string | null
     return { state: "invalid" };
   }
 
-  // Never serve development tickets in a production build, even if misconfigured.
-  const useMocks =
-    process.env.NODE_ENV === "development" &&
-    process.env.NEXT_PUBLIC_TICKET_USE_MOCKS === "true" &&
-    !process.env.TICKET_API_URL;
-  if (useMocks) return getMockTicket(accessToken);
   if (!bearerToken) return { state: "unauthenticated" };
 
   try {
