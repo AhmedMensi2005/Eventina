@@ -1,4 +1,4 @@
-
+﻿
 import Link from "next/link";
 import type { Event } from "@/types/event";
 import styles from "./ParticipantEventCard.module.css";
@@ -38,45 +38,16 @@ export default function ParticipantEventCard({ event }: Props) {
 
   return (
     <article className={styles.card}>
-      <div
-        className={styles.cover}
-        style={{
-          backgroundImage: `linear-gradient(rgba(37, 21, 28, 0.2), rgba(37, 21, 28, 0.2)), url("${event.imageUrl || "/images/event-cover.jpg"}")`,
-        }}
-      >
-        <div className={styles.coverOverlay}>
-          <span className={styles.date}>{date}</span>
-
-          <h2 className={styles.title}>{event.title}</h2>
-
-          <span className={styles.time}>
-            {validStartDate && validEndDate
-              ? `${startTime} - ${endTime}`
-              : ""}
-          </span>
-        </div>
-
-        <span className={styles.participants}>
-          ♙ {event.capacity} places
-        </span>
-      </div>
-
+      <div className={styles.cover} aria-hidden="true"
+        style={{ backgroundImage: `url("${event.imageUrl || "/images/event-cover.jpg"}")` }} />
       <div className={styles.content}>
-        <div className={styles.infoRow}>
-          <span className={styles.icon} aria-hidden="true">⌖</span>
-          <span>{event.location || "Lieu à préciser"}</span>
-        </div>
-
-        <div className={styles.infoRow}>
-          <span className={styles.icon} aria-hidden="true">◎</span>
-          <span>{event.categorie || "Autre"}</span>
-        </div>
-
-        <Link
-          className={styles.viewButton}
-          href={`/events/${event.id}`}
-        >
-          Consulter l&apos;événement →
+        <p className={styles.category}>{event.categorie || "Autre"}</p>
+        <h3>{event.title}</h3>
+        <p>{date}{validStartDate && validEndDate && ` · ${startTime}–${endTime}`}</p>
+        <p className={styles.location}>{event.location || "Lieu à préciser"}</p>
+        <p className={styles.capacity}>{event.capacity} places</p>
+        <Link className={styles.viewButton} href={`/events/${event.id}`}>
+          Voir l&apos;événement
         </Link>
       </div>
     </article>
