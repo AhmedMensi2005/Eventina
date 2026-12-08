@@ -11,6 +11,7 @@ export interface EventObjective {
 
 export interface Event {
   id: number;
+  companyId?: number | null;
   title: string;
   description: string;
   whyMeet: string | null;

@@ -70,13 +70,8 @@ test("registration failures do not submit answers against a fabricated registrat
   assert.equal(requests, 1);
 });
 
-test("local demo questions and submissions still work without backend requests", async () => {
+test("an unavailable backend never returns sample questions", async () => {
   process.env.NEXT_PUBLIC_JOIN_USE_MOCKS = "true";
-  api.defaults.adapter = async () => { throw new Error("Demo must not call the API"); };
-
-  const questions = await getQuestionsByEvent(42);
-  assert.equal(questions.length, 3);
-  assert.equal(questions[2].inputType, "TEXTAREA");
-  assert.deepEqual(questions[2].event, { id: 42 });
-  assert.equal(await submitEventRegistration(42, []), "Demo submission successful");
+  api.defaults.adapter = async () => { throw new Error("Backend unavailable"); };
+  await assert.rejects(getQuestionsByEvent(42), /Backend unavailable/);
 });

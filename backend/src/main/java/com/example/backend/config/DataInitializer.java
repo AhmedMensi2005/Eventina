@@ -284,7 +284,7 @@ public class DataInitializer implements CommandLineRunner {
         event.setStartsAt(start);
         event.setEndsAt(start.plusHours(4));
         event.setCapacity(capacity);
-        event.setStatus(Event.EventStatus.DRAFT);
+        event.setStatus(Event.EventStatus.PUBLISHED);
         event.setPrivacy(Event.Privacy.PUBLIC);
 
         // Every event belongs directly to the company
