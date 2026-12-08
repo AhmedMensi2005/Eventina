@@ -75,19 +75,49 @@ class CompanyDashboardIntegrationTests {
         mvc.perform(get(DASHBOARD).with(as(parts[0], parts[1]))).andExpect(status().isForbidden());
     }
 
-    @ParameterizedTest
-    @ValueSource(strings = {"admin:ADMIN", "manager:MANAGER", "organizer:ORGANIZER"})
-    void everyStaffRoleSeesTheWholeCompany(String account) throws Exception {
+    @Test
+    void adminSeesTheWholeCompany() throws Exception {
         event("Ours", Event.EventStatus.PUBLISHED, NOW.plusDays(1), 10);
         entityManager.flush();
         entityManager.clear();
 
-        String[] parts = account.split(":");
-        mvc.perform(get(DASHBOARD).with(as(parts[0], parts[1])))
+        mvc.perform(get(DASHBOARD).with(as("admin", "ADMIN")))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Cache-Control", "no-store"))
                 .andExpect(jsonPath("$.companyName").value("Our company"))
                 .andExpect(jsonPath("$.events.length()").value(1));
+    }
+
+    @Test
+    void managerAndOrganizerOnlySeeTheirOwnEvents() throws Exception {
+        Manager managed = (Manager) users.findByEmailIgnoreCase("manager@example.test").orElseThrow();
+        Organizer assigned = (Organizer) users.findByEmailIgnoreCase("organizer@example.test").orElseThrow();
+
+        Event managedEvent = event("Managed", Event.EventStatus.PUBLISHED, NOW.plusDays(1), 10);
+        managedEvent.setManager(managed);
+        events.saveAndFlush(managedEvent);
+
+        Event assignedEvent = event("Assigned", Event.EventStatus.PUBLISHED, NOW.plusDays(2), 10);
+        assignedEvent.addOrganizer(assigned);
+        events.saveAndFlush(assignedEvent);
+
+        event("Unrelated", Event.EventStatus.PUBLISHED, NOW.plusDays(3), 10);
+        entityManager.flush();
+        entityManager.clear();
+
+        mvc.perform(get(DASHBOARD).with(as("admin", "ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.events.length()").value(3));
+
+        mvc.perform(get(DASHBOARD).with(as("manager", "MANAGER")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.events.length()").value(1))
+                .andExpect(jsonPath("$.events[0].title").value("Managed"));
+
+        mvc.perform(get(DASHBOARD).with(as("organizer", "ORGANIZER")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.events.length()").value(1))
+                .andExpect(jsonPath("$.events[0].title").value("Assigned"));
     }
 
     @Test
@@ -230,7 +260,7 @@ class CompanyDashboardIntegrationTests {
     private ResultActions dashboard() throws Exception {
         entityManager.flush();
         entityManager.clear();
-        return mvc.perform(get(DASHBOARD).with(as("organizer", "ORGANIZER"))).andExpect(status().isOk());
+        return mvc.perform(get(DASHBOARD).with(as("admin", "ADMIN"))).andExpect(status().isOk());
     }
 
     private static RequestPostProcessor as(String name, String role) {

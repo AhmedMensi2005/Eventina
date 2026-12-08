@@ -270,7 +270,7 @@ public class DataInitializer implements CommandLineRunner {
             Organizer... organizers) {
 
         Event event = eventRepository
-                .findByTitle(title)
+                .findFirstByTitle(title)
                 .orElseGet(Event::new);
 
         LocalDateTime start = LocalDateTime.now()

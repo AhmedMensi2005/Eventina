@@ -13,6 +13,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.example.backend.event.Event;
 import com.example.backend.event.EventRepository;
+import com.example.backend.event.EventStaffAccess;
 import com.example.backend.user.User;
 import com.example.backend.user.Participant;
 import com.example.backend.user.UserRepository;
@@ -27,24 +28,31 @@ public class RegistrationService {
     private final EventRepository eventRepository;
     private final UserRepository userRepository;
     private final TicketService ticketService;
+    private final EventStaffAccess eventStaffAccess;
 
     public RegistrationService(
             RegistrationRepository registrationRepository,
             EventRepository eventRepository,
             UserRepository userRepository,
-            TicketService ticketService) {
+            TicketService ticketService,
+            EventStaffAccess eventStaffAccess) {
         this.registrationRepository = registrationRepository;
         this.eventRepository = eventRepository;
         this.userRepository = userRepository;
         this.ticketService = ticketService;
+        this.eventStaffAccess = eventStaffAccess;
     }
 
     @Transactional
-    @PreAuthorize("hasAnyRole('ORGANIZER', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('ORGANIZER', 'ADMIN', 'MANAGER')")
     public TicketResponse approve(Long registrationId) {
         EventRegistration registration = registrationRepository.findByIdForUpdate(registrationId)
             .orElseThrow(() -> new ResponseStatusException(
                 HttpStatus.NOT_FOUND, "Registration not found"));
+
+        // Admins act on their company, managers on their events, organizers on
+        // the events they are assigned to.
+        eventStaffAccess.requireStaff(registration.getEvent().getId());
 
         if (registration.getStatus() == RegistrationStatus.CANCELLED) {
             throw new ResponseStatusException(
@@ -56,7 +64,7 @@ public class RegistrationService {
     }
 
     @Transactional
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("hasRole('PARTICIPANT')")
     public EventRegistration register(Long eventId, String userEmail) {
         User user = userRepository.findByEmailIgnoreCase(userEmail)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found."));
@@ -64,7 +72,7 @@ public class RegistrationService {
     }
 
     @Transactional
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("hasRole('PARTICIPANT')")
     public EventRegistration register(Long eventId, Long userId) {
 
         Event event = eventRepository.findById(eventId)
@@ -74,16 +82,15 @@ public class RegistrationService {
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found."));
 
         var authentication = SecurityContextHolder.getContext().getAuthentication();
-        boolean staff = authentication.getAuthorities().stream().anyMatch(authority ->
-            authority.getAuthority().equals("ROLE_ORGANIZER") || authority.getAuthority().equals("ROLE_ADMIN"));
-        if (!staff && !user.getEmail().equalsIgnoreCase(authentication.getName())) {
-            throw new AccessDeniedException("You can only register your own account");
+
+        // Staff and admins never register. A participant may only register
+        // their own account, never somebody else's.
+        if (!(user instanceof Participant participant)
+                || !user.getEmail().equalsIgnoreCase(authentication.getName())) {
+            throw new AccessDeniedException("You can only register your own participant account");
         }
         if (registrationRepository.existsByEventIdAndUserId(eventId, userId)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "You are already registered for this event.");
-        }
-        if (!(user instanceof Participant participant)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Only participant accounts can register for events.");
         }
 
         EventRegistration registration = new EventRegistration();
@@ -95,11 +102,11 @@ public class RegistrationService {
     }
 
     @Transactional(readOnly = true)
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("hasAnyRole('ORGANIZER', 'ADMIN', 'MANAGER')")
     public List<RegistrationResponse> getRegistrationsByEvent(Long eventId) {
-        if (!eventRepository.existsById(eventId)) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Event not found.");
-        }
+        // The participants list contains personal data, so it follows the
+        // same event scope as the dashboard and check-in screens.
+        eventStaffAccess.requireStaff(eventId);
 
         return registrationRepository.findByEventId(eventId).stream()
             .map(registration -> new RegistrationResponse(
@@ -113,10 +120,12 @@ public class RegistrationService {
     }
 
     @Transactional
-    @PreAuthorize("hasAnyRole('ORGANIZER', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('ORGANIZER', 'ADMIN', 'MANAGER')")
     public EventRegistration decline(Long registrationId) {
         EventRegistration registration = registrationRepository.findByIdForUpdate(registrationId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Registration not found."));
+
+        eventStaffAccess.requireStaff(registration.getEvent().getId());
 
         if (registration.getStatus() != RegistrationStatus.PENDING) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Only pending registrations can be declined.");

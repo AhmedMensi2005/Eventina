@@ -40,6 +40,9 @@ type EventFiltersProps = {
   counts: EventCounts;
 
   onEventCreated: (event: Event) => void;
+
+  /** Only admins and managers may create events. */
+  canCreate: boolean;
 };
 
 export default function EventFilters({
@@ -53,6 +56,7 @@ export default function EventFilters({
   setCategoryFilter,
   counts,
   onEventCreated,
+  canCreate,
 }: EventFiltersProps) {
   return (
     <section className={styles.toolbar}>
@@ -141,9 +145,11 @@ export default function EventFilters({
           <option value="Autre">Autre</option>
         </select>
 
-        <CreateEvent
-          onEventCreated={onEventCreated}
-        />
+        {canCreate && (
+          <CreateEvent
+            onEventCreated={onEventCreated}
+          />
+        )}
       </div>
     </section>
   );

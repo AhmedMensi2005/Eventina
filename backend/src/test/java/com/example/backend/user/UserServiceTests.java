@@ -268,6 +268,86 @@ class UserServiceTests {
                                 .isEqualTo(HttpStatus.BAD_REQUEST));
     }
 
+    @Test
+    void aManagerOnlySeesOrganizersInTheTeamList() {
+        authenticateAsManager();
+
+        List<UserResponse> users =
+                userService.findAll(null, null, null, null);
+
+        assertThat(users)
+                .extracting(UserResponse::email)
+                .containsExactly("nina@acme.test");
+    }
+
+    @Test
+    void aManagerCannotEditAnotherManagerOrTheAdmin() {
+        authenticateAsManager();
+
+        Manager otherManager = new Manager();
+        otherManager.setFirstName("Olivia");
+        otherManager.setLastName("Other");
+        otherManager.setEmail("olivia@acme.test");
+        otherManager.setPassword("not-used");
+        otherManager.setActive(true);
+        otherManager.setCompany(company);
+        userRepository.saveAndFlush(otherManager);
+
+        assertThatThrownBy(() -> userService.updateUser(
+                otherManager.getId(),
+                new UpdateUserRequest(
+                        "Olivia", "Other", "olivia@acme.test", null)))
+                .isInstanceOfSatisfying(
+                        ResponseStatusException.class,
+                        error -> assertThat(error.getStatusCode())
+                                .isEqualTo(HttpStatus.FORBIDDEN));
+
+        assertThatThrownBy(() -> userService.deleteUser(
+                userRepository.findByEmailIgnoreCase("ada@acme.test")
+                        .orElseThrow().getId()))
+                .isInstanceOfSatisfying(
+                        ResponseStatusException.class,
+                        error -> assertThat(error.getStatusCode())
+                                .isEqualTo(HttpStatus.FORBIDDEN));
+    }
+
+    @Test
+    void aManagerCanAssignAnOrganizerToAnEventTheyManage() {
+        authenticateAsManager();
+
+        Manager manager = manager();
+        Event event = createEvent("Managed Summit");
+        event.setManager(manager);
+        eventRepository.saveAndFlush(event);
+
+        UserResponse updated =
+                userService.addEventToUser(organizer().getId(), event.getId());
+
+        assertThat(updated.eventIds()).containsExactly(event.getId());
+    }
+
+    @Test
+    void aManagerCannotAssignAnOrganizerToAnEventTheyDoNotManage() {
+        authenticateAsManager();
+
+        Event event = createEvent("Someone Else Summit");
+
+        assertThatThrownBy(() ->
+                userService.addEventToUser(organizer().getId(), event.getId()))
+                .isInstanceOfSatisfying(
+                        ResponseStatusException.class,
+                        error -> assertThat(error.getStatusCode())
+                                .isEqualTo(HttpStatus.FORBIDDEN));
+    }
+
+    private void authenticateAsManager() {
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(
+                        "mona@acme.test",
+                        null,
+                        List.of(new SimpleGrantedAuthority("ROLE_MANAGER"))));
+    }
+
     private Organizer organizer() {
         return (Organizer) userRepository
                 .findByEmailIgnoreCase("nina@acme.test")

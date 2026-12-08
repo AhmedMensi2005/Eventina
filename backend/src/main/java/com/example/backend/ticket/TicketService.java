@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.example.backend.event.EventStaffAccess;
 import com.example.backend.registration.EventRegistration;
 import com.example.backend.registration.EventRegistration.RegistrationStatus;
 import com.example.backend.registration.RegistrationRepository;
@@ -23,19 +24,22 @@ public class TicketService {
     private final RegistrationRepository registrationRepository;
     private final TicketTokenGenerator tokenGenerator;
     private final ApplicationEventPublisher eventPublisher;
+    private final EventStaffAccess eventStaffAccess;
 
     public TicketService(TicketRepository ticketRepository,
                          RegistrationRepository registrationRepository,
                          TicketTokenGenerator tokenGenerator,
-                         ApplicationEventPublisher eventPublisher) {
+                         ApplicationEventPublisher eventPublisher,
+                         EventStaffAccess eventStaffAccess) {
         this.ticketRepository = ticketRepository;
         this.registrationRepository = registrationRepository;
         this.tokenGenerator = tokenGenerator;
         this.eventPublisher = eventPublisher;
+        this.eventStaffAccess = eventStaffAccess;
     }
 
     @Transactional
-    @PreAuthorize("hasAnyRole('ORGANIZER', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('ORGANIZER', 'ADMIN', 'MANAGER')")
     public TicketResponse issueForConfirmedRegistration(Long registrationId) {
         // All issuance paths serialize on the registration, including repeated approvals.
         EventRegistration registration = registrationRepository.findByIdForUpdate(registrationId)
@@ -64,8 +68,14 @@ public class TicketService {
 
         boolean staff = authentication.getAuthorities().stream()
             .anyMatch(authority -> authority.getAuthority().equals("ROLE_ORGANIZER")
-                || authority.getAuthority().equals("ROLE_ADMIN"));
-        if (!staff && !registration.getUser().getEmail().equalsIgnoreCase(authentication.getName())) {
+                || authority.getAuthority().equals("ROLE_ADMIN")
+                || authority.getAuthority().equals("ROLE_MANAGER"));
+        if (staff) {
+            // A staff account may only open tickets of events in its scope.
+            if (!eventStaffAccess.canAccess(authentication.getName(), registration.getEvent())) {
+                throw ticketNotFound();
+            }
+        } else if (!registration.getUser().getEmail().equalsIgnoreCase(authentication.getName())) {
             throw ticketNotFound();
         }
 

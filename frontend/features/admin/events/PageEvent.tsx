@@ -17,6 +17,7 @@ import {
   eventService,
   type EventSearchParams,
 } from "@/services/event.service";
+import { getCurrentUser } from "@/services/auth.service ";
 
 import styles from "./PageEvent.module.css";
 
@@ -37,6 +38,16 @@ function EventList() {
   // État du chargement et des erreurs
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  // Organizers work on assigned events; only admins and managers create them.
+  const [canCreateEvents, setCanCreateEvents] = useState(false);
+
+  useEffect(() => {
+    getCurrentUser()
+      .then((user) =>
+        setCanCreateEvents(user.role === "ADMIN" || user.role === "MANAGER")
+      )
+      .catch(() => setCanCreateEvents(false));
+  }, []);
 
   // État des filtres
   const [activeTab, setActiveTab] = useState<TabType>(() => {
@@ -319,6 +330,7 @@ function EventList() {
           setCategoryFilter={setCategoryFilter}
           counts={counts}
           onEventCreated={handleEventCreated}
+          canCreate={canCreateEvents}
         />
       </div>
 

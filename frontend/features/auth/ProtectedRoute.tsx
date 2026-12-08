@@ -1,36 +1,64 @@
 "use client";
 
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+
+import { getCurrentUser, type UserRole } from "@/services/auth.service ";
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
+  /** Roles allowed in this area. Defaults to the three staff roles. */
+  allowedRoles?: UserRole[];
 }
 
-function subscribeToSession(onChange: () => void) {
-  window.addEventListener("storage", onChange);
-  return () => window.removeEventListener("storage", onChange);
-}
-
-const hasStoredSession = () => Boolean(localStorage.getItem("access_token"));
-const hasServerSession = () => false;
+const STAFF_ROLES: UserRole[] = ["ADMIN", "MANAGER", "ORGANIZER"];
 
 export default function ProtectedRoute({
   children,
+  allowedRoles = STAFF_ROLES,
 }: ProtectedRouteProps) {
   const router = useRouter();
-  // Local storage is an external store. Keep the server render unauthenticated.
-  const authorized = useSyncExternalStore(subscribeToSession, hasStoredSession, hasServerSession);
+  const [checking, setChecking] = useState(true);
 
   useEffect(() => {
+    let active = true;
+
+    // A token alone is not enough: load the account so a participant never
+    // reaches the staff area, and an expired token returns to the login page.
     const token = localStorage.getItem("access_token");
 
     if (!token) {
       router.replace("/login");
+      return;
     }
-  }, [router, authorized]);
 
-  if (!authorized) {
+    getCurrentUser()
+      .then((user) => {
+        if (!active) return;
+
+        if (user.role === "PARTICIPANT") {
+          router.replace("/events");
+          return;
+        }
+
+        if (!allowedRoles.includes(user.role)) {
+          router.replace("/admin");
+          return;
+        }
+
+        setChecking(false);
+      })
+      .catch(() => {
+        localStorage.removeItem("access_token");
+        router.replace("/login");
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [router, allowedRoles]);
+
+  if (checking) {
     return (
       <div className="flex min-h-screen items-center justify-center">
         Loading...

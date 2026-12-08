@@ -64,6 +64,9 @@ class EventDeletionWithScheduleTests {
         participant = new Participant(); user(participant, "participant");
 
         event = event(company);
+        event.setManager(manager);
+        event.addOrganizer(organizer);
+        events.saveAndFlush(event);
         otherEvent = event(otherCompany);
         item(event, "Welcome");
         item(event, "Closing", 14);
@@ -71,8 +74,8 @@ class EventDeletionWithScheduleTests {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"admin:ADMIN", "manager:MANAGER", "organizer:ORGANIZER"})
-    void staffOfTheEventsCompanyCanDeleteAnEventWithSessions(String account) throws Exception {
+    @ValueSource(strings = {"admin:ADMIN", "manager:MANAGER"})
+    void companyAdminAndEventManagerCanDeleteAnEventWithSessions(String account) throws Exception {
         String[] parts = account.split(":");
 
         mvc.perform(delete(EVENT, event.getId()).with(as(parts[0], parts[1])))
@@ -83,16 +86,16 @@ class EventDeletionWithScheduleTests {
         assertThat(events.existsById(otherEvent.getId())).isTrue();
     }
 
-    // TODO: restore the company restriction. These accounts must be refused again then.
     @ParameterizedTest
-    @ValueSource(strings = {"other-admin:ADMIN", "other-manager:MANAGER", "other-organizer:ORGANIZER"})
-    void staffOfAnotherCompanyCanDeleteTheEventForNow(String account) throws Exception {
+    @ValueSource(strings = {"other-admin:ADMIN", "other-manager:MANAGER", "other-organizer:ORGANIZER",
+            "organizer:ORGANIZER"})
+    void accountsOutsideTheEventScopeCannotDeleteTheEvent(String account) throws Exception {
         String[] parts = account.split(":");
 
         mvc.perform(delete(EVENT, event.getId()).with(as(parts[0], parts[1])))
-                .andExpect(status().isNoContent());
+                .andExpect(status().isForbidden());
 
-        assertThat(events.existsById(event.getId())).isFalse();
+        assertNothingDeleted();
     }
 
     @Test

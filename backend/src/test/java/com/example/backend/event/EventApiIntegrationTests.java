@@ -72,7 +72,7 @@ class EventApiIntegrationTests {
     @ParameterizedTest
     @ValueSource(strings = {"/api/events", "/events", "/api/events/search", "/api/events/available"})
     void listsReturnFiniteEventJsonWithoutTraversingCompanyOrStaff(String path) throws Exception {
-        mvc.perform(get(path).with(jwt()))
+        mvc.perform(get(path).with(as("admin", "ADMIN")))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$[0].id").value(event.getId()))
             .andExpect(jsonPath("$[0].title").value(event.getTitle()))
@@ -92,11 +92,12 @@ class EventApiIntegrationTests {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"admin", "manager", "organizer"})
-    void creationUsesAuthenticatedStaffCompanyWhenFormOmitsIt(String role) throws Exception {
+    @ValueSource(strings = {"admin:ADMIN", "manager:MANAGER"})
+    void creationUsesAuthenticatedStaffCompanyWhenFormOmitsIt(String account) throws Exception {
+        String[] parts = account.split(":");
+
         mvc.perform(post("/api/events")
-                .with(jwt().jwt(token -> token.subject(role + "@example.test"))
-                    .authorities(new SimpleGrantedAuthority("ROLE_" + role.toUpperCase(java.util.Locale.ROOT))))
+                .with(as(parts[0], parts[1]))
                 .contentType(MediaType.APPLICATION_JSON).content(EVENT_BODY))
             .andExpect(status().isCreated())
             .andExpect(header().exists("Location"))
@@ -108,11 +109,20 @@ class EventApiIntegrationTests {
     }
 
     @Test
-    void missingCompanyReturnsClientErrorInsteadOfDatabaseFailure() throws Exception {
+    void organizersCannotCreateEvents() throws Exception {
         mvc.perform(post("/api/events")
-                .with(jwt().jwt(token -> token.subject("participant@example.test")))
+                .with(as("organizer", "ORGANIZER"))
                 .contentType(MediaType.APPLICATION_JSON).content(EVENT_BODY))
-            .andExpect(status().isBadRequest());
+            .andExpect(status().isForbidden());
+        assertThat(events.count()).isEqualTo(1);
+    }
+
+    @Test
+    void participantsCannotCreateEvents() throws Exception {
+        mvc.perform(post("/api/events")
+                .with(as("participant", "PARTICIPANT"))
+                .contentType(MediaType.APPLICATION_JSON).content(EVENT_BODY))
+            .andExpect(status().isForbidden());
         assertThat(events.count()).isEqualTo(1);
     }
 
@@ -120,9 +130,10 @@ class EventApiIntegrationTests {
     void existingExplicitCompanyPayloadStillWorks() throws Exception {
         String body = EVENT_BODY.trim();
         body = body.substring(0, body.length() - 1) + ",\"company\":{\"id\":" + company.getId() + "}}";
-        mvc.perform(post("/events").with(jwt())
+        mvc.perform(post("/events").with(as("admin", "ADMIN"))
                 .contentType(MediaType.APPLICATION_JSON).content(body))
             .andExpect(status().isCreated())
+            // The payload company is ignored in favour of the account's company.
             .andExpect(jsonPath("$.companyId").value(company.getId()));
         events.flush();
     }
@@ -130,15 +141,24 @@ class EventApiIntegrationTests {
     @Test
     void updatesKeepTheExistingCompanyAndReturnSafeDetails() throws Exception {
         mvc.perform(put("/api/events/{id}", event.getId())
-                .with(jwt().jwt(token -> token.subject("organizer@example.test"))
-                    .authorities(new SimpleGrantedAuthority("ROLE_ORGANIZER")))
+                .with(as("manager", "MANAGER"))
                 .contentType(MediaType.APPLICATION_JSON).content(EVENT_BODY))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.companyId").value(company.getId()));
-        mvc.perform(get("/api/events/{id}", event.getId()).with(jwt()))
+        mvc.perform(get("/api/events/{id}", event.getId()).with(as("admin", "ADMIN")))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.title").value("Diagnostic event"))
             .andExpect(jsonPath("$.company").doesNotExist());
+    }
+
+    @Test
+    void organizersCannotUpdateEvenWhenAssigned() throws Exception {
+        mvc.perform(put("/api/events/{id}", event.getId())
+                .with(as("organizer", "ORGANIZER"))
+                .contentType(MediaType.APPLICATION_JSON).content(EVENT_BODY))
+            .andExpect(status().isForbidden());
+        assertThat(events.findById(event.getId()).orElseThrow().getTitle())
+            .isEqualTo("Existing event");
     }
 
     @Test
@@ -146,7 +166,7 @@ class EventApiIntegrationTests {
         Question question = new Question();
         question.setContent("Why attend?"); question.setType(Question.QuestionType.EVENT_SPECIFIC);
         question.setEvent(event); questions.saveAndFlush(question);
-        mvc.perform(get("/questions/event/{id}", event.getId()).with(jwt()))
+        mvc.perform(get("/questions/event/{id}", event.getId()).with(as("admin", "ADMIN")))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$[0].content").value("Why attend?"))
             .andExpect(jsonPath("$[0].event.id").value(event.getId()))
@@ -155,10 +175,16 @@ class EventApiIntegrationTests {
 
     @Test
     void invalidDatesStillFailExistingValidation() throws Exception {
-        mvc.perform(post("/api/events").with(jwt())
+        mvc.perform(post("/api/events").with(as("admin", "ADMIN"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(EVENT_BODY.replace("2027-01-15T12:00:00", "2027-01-14T12:00:00")))
             .andExpect(status().isBadRequest());
         assertThat(events.count()).isEqualTo(1);
+    }
+
+    private static org.springframework.test.web.servlet.request.RequestPostProcessor as(
+            String name, String role) {
+        return jwt().jwt(token -> token.subject(name + "@example.test"))
+                .authorities(new SimpleGrantedAuthority("ROLE_" + role));
     }
 }

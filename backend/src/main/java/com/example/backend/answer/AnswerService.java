@@ -14,6 +14,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.example.backend.event.EventStaffAccess;
 import com.example.backend.question.Question;
 import com.example.backend.question.QuestionRepository;
 import com.example.backend.registration.EventRegistration;
@@ -25,15 +26,18 @@ public class AnswerService {
     private final AnswerRepository answerRepository;
     private final QuestionRepository questionRepository;
     private final RegistrationRepository registrationRepository;
+    private final EventStaffAccess eventStaffAccess;
 
     public AnswerService(
             AnswerRepository answerRepository,
             QuestionRepository questionRepository,
-            RegistrationRepository registrationRepository) {
+            RegistrationRepository registrationRepository,
+            EventStaffAccess eventStaffAccess) {
 
         this.answerRepository = answerRepository;
         this.questionRepository = questionRepository;
         this.registrationRepository = registrationRepository;
+        this.eventStaffAccess = eventStaffAccess;
     }
 
     // Submit or update participant answers
@@ -60,9 +64,8 @@ public class AnswerService {
         }
 
         var authentication = SecurityContextHolder.getContext().getAuthentication();
-        boolean staff = authentication.getAuthorities().stream().anyMatch(authority ->
-            authority.getAuthority().equals("ROLE_ORGANIZER") || authority.getAuthority().equals("ROLE_ADMIN"));
-        if (!staff && !registration.getUser().getEmail().equalsIgnoreCase(authentication.getName())) {
+        // Answers are personal data written by the participant themselves.
+        if (!registration.getUser().getEmail().equalsIgnoreCase(authentication.getName())) {
             throw new AccessDeniedException("You can only submit answers for your own registration");
         }
 
@@ -126,12 +129,17 @@ public class AnswerService {
     public List<AnswerResponse> getAnswersByRegistration(
             Long registrationId) {
 
-        // 1. Verify registration exists
-        if (!registrationRepository.existsById(registrationId)) {
-            throw new ResponseStatusException(
+        // 1. Verify registration exists and the caller may see it.
+        EventRegistration registration = registrationRepository.findById(registrationId)
+            .orElseThrow(() -> new ResponseStatusException(
                 HttpStatus.NOT_FOUND,
                 "Registration not found."
-            );
+            ));
+
+        var authentication = SecurityContextHolder.getContext().getAuthentication();
+        boolean owner = registration.getUser().getEmail().equalsIgnoreCase(authentication.getName());
+        if (!owner && !eventStaffAccess.canAccess(authentication.getName(), registration.getEvent())) {
+            throw new AccessDeniedException("You cannot read answers for this registration");
         }
 
         // 2. Retrieve and map answers

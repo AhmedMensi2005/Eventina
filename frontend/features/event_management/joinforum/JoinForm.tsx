@@ -16,13 +16,15 @@ import styles from "./JoinForm.module.css";
 
 interface JoinFormProps {
   eventId: number;
-  /** Staff can edit questions; participants only see the public registration form. */
+  /** Admins and the event's manager can edit questions. */
   canEdit?: boolean;
+  /** Only participants submit answers; staff accounts never register. */
+  canSubmit?: boolean;
 }
 
 type AnswerValue = string | string[];
 
-export default function JoinForm({ eventId, canEdit = false }: JoinFormProps) {
+export default function JoinForm({ eventId, canEdit = false, canSubmit = true }: JoinFormProps) {
   const [forum, setForum] = useState<JoinForum | null>(null);
   const [questions, setQuestions] = useState<JoinQuestionDraft[]>([]);
   const [draftQuestions, setDraftQuestions] = useState<JoinQuestionDraft[]>([]);
@@ -375,13 +377,15 @@ export default function JoinForm({ eventId, canEdit = false }: JoinFormProps) {
           <header className={styles.header}>
             <div>
               <p className={styles.eyebrow}>
-                {canEdit ? "EVENT MANAGEMENT" : "EVENT REGISTRATION"}
+                {canEdit || !canSubmit ? "EVENT MANAGEMENT" : "EVENT REGISTRATION"}
               </p>
-              <h1>{canEdit ? "Join Form" : forum?.title ?? "Registration form"}</h1>
+              <h1>{canEdit || !canSubmit ? "Join Form" : forum?.title ?? "Registration form"}</h1>
               <p className={styles.subtitle}>
                 {canEdit
                   ? "Manage the questions attendees answer when joining your event."
-                  : "Complete the form below to register for this event."}
+                  : canSubmit
+                    ? "Complete the form below to register for this event."
+                    : "Preview the questions attendees answer when joining this event."}
               </p>
             </div>
 
@@ -455,15 +459,15 @@ export default function JoinForm({ eventId, canEdit = false }: JoinFormProps) {
 
               {success && <p>{success}</p>}
 
-              <button
-                type="submit"
-                className={styles.primaryButton}
-                disabled={submitting}
-              >
-                {submitting
-                  ? "Submitting..."
-                  : canEdit ? "Submit Answers" : "Register for this event"}
-              </button>
+              {canSubmit && (
+                <button
+                  type="submit"
+                  className={styles.primaryButton}
+                  disabled={submitting}
+                >
+                  {submitting ? "Submitting..." : "Register for this event"}
+                </button>
+              )}
             </form>
           </section>
         </>

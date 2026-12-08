@@ -6,20 +6,20 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.example.backend.event.Event;
-import com.example.backend.event.EventRepository;
+import com.example.backend.event.EventStaffAccess;
 
 @Service
 public class JoinForumService {
 
     private final JoinForumRepository repo;
-private final EventRepository eventRepository;
+private final EventStaffAccess eventStaffAccess;
 
 public JoinForumService(
         JoinForumRepository repo,
-        EventRepository eventRepository
+        EventStaffAccess eventStaffAccess
 ) {
     this.repo = repo;
-    this.eventRepository = eventRepository;
+    this.eventStaffAccess = eventStaffAccess;
 }
 
     public List<JoinForum> findAll() {
@@ -50,10 +50,8 @@ public JoinForumService(
 
     Long eventId = joinForum.getEvent().getId();
 
-    Event event = eventRepository.findById(eventId)
-            .orElseThrow(() -> new RuntimeException(
-                    "Event not found with ID: " + eventId
-            ));
+    // Forms belong to the event settings: admins and the event's manager only.
+    Event event = eventStaffAccess.requireManage(eventId);
 
     if (repo.findByEvent_Id(eventId).isPresent()) {
         throw new RuntimeException(
@@ -68,12 +66,14 @@ public JoinForumService(
 
     public JoinForum update(Long id, JoinForum updatedForum) {
         JoinForum existingForum = findById(id);
+        eventStaffAccess.requireManage(existingForum.getEvent().getId());
         existingForum.setTitle(updatedForum.getTitle());
         return repo.save(existingForum);
     }
 
     public void delete(Long id) {
         JoinForum forum = findById(id);
+        eventStaffAccess.requireManage(forum.getEvent().getId());
         repo.delete(forum);
     }
 }

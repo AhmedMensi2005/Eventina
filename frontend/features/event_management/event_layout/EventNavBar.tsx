@@ -1,19 +1,29 @@
 
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { getCurrentUser, type UserRole } from "@/services/auth.service ";
 import { useEventDetails } from "./EventDetailsProvider";
 import styles from "./EventNavBar.module.css";
 
-const tabs = [
-  { label: "Contexte", slug: "contexte" },
-  { label: "Join Form", slug: "join-form" },
-  { label: "Planning", slug: "planning" },
-  { label: "Dashboard", slug: "dashboard" },
-  { label: "Participants", slug: "participants" },
-  { label: "Check-ins", slug: "check-ins" },
+type Tab = {
+  label: string;
+  slug: string;
+  roles: UserRole[];
+};
+
+// Organizers read and operate on assigned events but never edit their
+// settings, so the join-form editor stays with admins and managers.
+const tabs: Tab[] = [
+  { label: "Contexte", slug: "contexte", roles: ["ADMIN", "MANAGER", "ORGANIZER"] },
+  { label: "Join Form", slug: "join-form", roles: ["ADMIN", "MANAGER"] },
+  { label: "Planning", slug: "planning", roles: ["ADMIN", "MANAGER", "ORGANIZER"] },
+  { label: "Dashboard", slug: "dashboard", roles: ["ADMIN", "MANAGER", "ORGANIZER"] },
+  { label: "Participants", slug: "participants", roles: ["ADMIN", "MANAGER", "ORGANIZER"] },
+  { label: "Check-ins", slug: "check-ins", roles: ["ADMIN", "MANAGER", "ORGANIZER"] },
 ];
 
 function formatDate(date: string) {
@@ -51,6 +61,16 @@ function formatTime(date: string) {
 export default function EventNavBar() {
   const pathname = usePathname();
   const { event, eventId, loading, error } = useEventDetails();
+
+  const [role, setRole] = useState<UserRole | null>(null);
+
+  useEffect(() => {
+    getCurrentUser()
+      .then((user) => setRole(user.role))
+      .catch(() => setRole(null));
+  }, []);
+
+  const visibleTabs = tabs.filter((tab) => !role || tab.roles.includes(role));
 
   const basePath = `/admin/events/${eventId}`;
 
@@ -124,7 +144,7 @@ export default function EventNavBar() {
       </div>
 
       <nav className={styles.tabs}>
-        {tabs.map((tab) => {
+        {visibleTabs.map((tab) => {
           const href = `${basePath}/${tab.slug}`;
 
           const active =

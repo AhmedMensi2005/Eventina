@@ -10,7 +10,11 @@ public interface EventRepository extends JpaRepository<Event, Long>, JpaSpecific
     List<Event> findAllByStatusAndPrivacyOrderByStartsAtAsc(
             Event.EventStatus status,
             Event.Privacy privacy);
-    Optional<Event> findByTitle(String title);
+    Optional<Event> findFirstByTitle(String title);
 
     List<Event> findByCompanyId(Long companyId);
+
+    List<Event> findByCompanyIdAndManagerId(Long companyId, Long managerId);
+
+    List<Event> findByCompanyIdAndOrganizersId(Long companyId, Long organizerId);
 }

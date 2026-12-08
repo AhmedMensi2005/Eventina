@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 
-import JoinForm from "@/features/event_management/joinforum/JoinForm";
+import PublicJoinForm from "./PublicJoinForm";
 
 interface JoinFormPageProps {
   params: Promise<{
@@ -19,7 +19,7 @@ async function JoinFormContent({ params }: JoinFormPageProps) {
 
   return (
     <section>
-      <JoinForm eventId={eventId} />
+      <PublicJoinForm eventId={eventId} />
     </section>
   );
 }
