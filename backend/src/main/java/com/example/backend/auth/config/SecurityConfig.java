@@ -67,6 +67,9 @@ public class SecurityConfig {
                     "/api/companies/available/{id}"
                 ).permitAll()
 
+                // Pictures are public: <img> cannot send the token, and the keys are random.
+                .requestMatchers(HttpMethod.GET, "/api/images/*/*").permitAll()
+
                 .requestMatchers(
                     HttpMethod.GET,
                     "/api/invitations/validate"

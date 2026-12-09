@@ -35,6 +35,10 @@ public abstract class User {
     private boolean emailVerified = false;
 
 
+    // Random name of the uploaded profile picture; null when there is none.
+    @Column(name = "avatar_key", length = 36)
+    private String avatarKey;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -108,6 +112,14 @@ public abstract class User {
 
     public void setEmailVerified(boolean emailVerified) {
         this.emailVerified = emailVerified;
+    }
+
+    public String getAvatarKey() {
+        return avatarKey;
+    }
+
+    public void setAvatarKey(String avatarKey) {
+        this.avatarKey = avatarKey;
     }
 
     public LocalDateTime getCreatedAt() {

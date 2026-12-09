@@ -1,4 +1,5 @@
 import { avatarLetter } from "@/features/admin/company/companyProfileData";
+import { pictureToShow } from "@/features/images/imageUrl";
 import type { PublicCompany } from "@/services/company-directory.service";
 import type { Event } from "@/types/event";
 
@@ -35,8 +36,7 @@ export function bannerTone(id: number, name: string) {
 // The logo to display, or null when the initial must be shown instead.
 // failedUrl is the address that could not be loaded.
 export function logoToShow(logoUrl: string | null | undefined, failedUrl: string | null) {
-  const url = logoUrl?.trim();
-  return url && url !== failedUrl ? url : null;
+  return pictureToShow(logoUrl, failedUrl);
 }
 
 export function eventsLabel(count: number) {

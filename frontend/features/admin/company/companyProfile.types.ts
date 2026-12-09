@@ -9,6 +9,7 @@ export type RecentEvent = { id: number; title: string; startsAt: string; state: 
 export type CompanyProfileData = {
   name: string;
   email: string | null;
+  // Uploaded logo ("/api/images/...") or an older http(s) address; empty when there is none.
   logoUrl?: string | null;
   category?: CompanyCategory | null;
   canEdit: boolean;
@@ -23,6 +24,6 @@ export type CompanyProfileData = {
   recentEvents: RecentEvent[];
 };
 
-// An empty logoUrl means "no logo": the backend stores it as null.
 // An empty category means "not set": the backend stores it as null.
-export type CompanyDetails = { name: string; email: string; logoUrl?: string; category?: string };
+// The logo is changed with its own upload, not with this form.
+export type CompanyDetails = { name: string; email: string; category?: string };

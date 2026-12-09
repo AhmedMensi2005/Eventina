@@ -16,11 +16,6 @@ public record CompanyRequest(
     @Size(max = 255, message = "Contact email must be at most 255 characters")
     String email,
 
-    // Optional. An empty value means "no logo" and is stored as null.
-    @Size(max = 2048, message = "L’adresse du logo doit contenir au plus 2048 caractères")
-    @Pattern(regexp = "(?i)^https?://\\S+$", message = "L’adresse du logo doit commencer par http:// ou https://")
-    String logoUrl,
-
     // Optional. An empty value means "no category" and is stored as null.
     @Pattern(regexp = "^(STARTUP|CLUB|ENTREPRISE|ASSOCIATION)$",
             message = "Category must be one of STARTUP, CLUB, ENTREPRISE, ASSOCIATION")
@@ -30,7 +25,6 @@ public record CompanyRequest(
     public CompanyRequest {
         name = name == null ? null : name.trim();
         email = email == null ? null : email.trim();
-        logoUrl = logoUrl == null || logoUrl.isBlank() ? null : logoUrl.trim();
         category = category == null || category.isBlank() ? null : category.trim().toUpperCase(Locale.ROOT);
     }
 }

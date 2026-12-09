@@ -12,5 +12,6 @@ public record ProfileResponse(
     boolean active,
     boolean emailVerified,
     LocalDateTime createdAt,
-    int events
+    int events,
+    String avatarUrl
 ) {}

@@ -53,6 +53,10 @@ services:
       SMTP_AUTH: ${SMTP_AUTH:-true}
       SMTP_STARTTLS: ${SMTP_STARTTLS:-true}
       SMTP_SSL: ${SMTP_SSL:-false}
+      UPLOADS_DIR: /app/uploads
+
+    volumes:
+      - uploads_data:/app/uploads
 
     ports:
       - "8080:8080"
@@ -88,3 +92,4 @@ services:
 # Named volumes must be declared at the root level
 volumes:
   postgres_data:
+  uploads_data:

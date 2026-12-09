@@ -29,6 +29,6 @@ public class CompanyDirectoryService {
     }
 
     private static PublicCompanyResponse toPublicResponse(Company company) {
-        return new PublicCompanyResponse(company.getId(), company.getName(), company.getLogoUrl(), company.getCategory());
+        return new PublicCompanyResponse(company.getId(), company.getName(), company.displayLogo(), company.getCategory());
     }
 }

@@ -2,6 +2,7 @@
 package com.example.backend.company;
 
 import com.example.backend.event.Event;
+import com.example.backend.image.ImageKind;
 import com.example.backend.user.Admin;
 import com.example.backend.user.Manager;
 import com.example.backend.user.Organizer;
@@ -26,6 +27,10 @@ public class Company {
 
     @Column(length = 2048)
     private String logoUrl;
+
+    // Random name of the uploaded logo; null when there is none. It wins over the older logoUrl.
+    @Column(name = "logo_key", length = 36)
+    private String logoKey;
 
     // Optional: companies created before categories existed keep null.
     @Enumerated(EnumType.STRING)
@@ -70,6 +75,19 @@ public class Company {
 
     public void setLogoUrl(String logoUrl) {
         this.logoUrl = logoUrl;
+    }
+
+    public String getLogoKey() {
+        return logoKey;
+    }
+
+    public void setLogoKey(String logoKey) {
+        this.logoKey = logoKey;
+    }
+
+    /** The logo to show: the uploaded one, otherwise the older address, otherwise null. */
+    public String displayLogo() {
+        return logoKey != null ? ImageKind.LOGO.urlOf(logoKey) : logoUrl;
     }
 
     public CompanyCategory getCategory() {
