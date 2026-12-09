@@ -1,6 +1,8 @@
 "use client";
 
 import CompanyField from "./CompanyField";
+import CompanySelectField from "./CompanySelectField";
+import { COMPANY_CATEGORIES } from "./companyCategories";
 import type { CompanyDetails } from "./companyProfile.types";
 import { useCompanyForm } from "./useCompanyForm";
 import styles from "./CompanyProfile.module.css";
@@ -24,6 +26,7 @@ export default function EditCompanyForm({ initial, onSave, onClose }: Props) {
         <CompanyField id="company-name" label="Company name" value={values.name} error={errors.name} onChange={(value) => change("name", value)} autoFocus />
         <CompanyField id="company-email" label="Contact email" type="email" value={values.email} error={errors.email} onChange={(value) => change("email", value)} />
         <CompanyField id="company-logo" label="Logo (URL)" type="url" value={values.logoUrl ?? ""} error={errors.logoUrl} onChange={(value) => change("logoUrl", value)} />
+        <CompanySelectField id="company-category" label="Category" value={values.category ?? ""} options={COMPANY_CATEGORIES} emptyLabel="Not set" error={errors.category} onChange={(value) => change("category", value)} />
       </div>
       {failure && <p className={styles.error} role="alert">{failure}</p>}
       <div className={styles.actions}>

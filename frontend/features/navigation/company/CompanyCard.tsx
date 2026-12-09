@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { categoryLabel } from "@/features/admin/company/companyCategories";
 import type { PublicCompany } from "@/services/company-directory.service";
 import { bannerTone, eventsLabel, type CompanyEventStats } from "./companyCardData";
 import CompanyLogo from "./CompanyLogo";
@@ -18,7 +19,7 @@ export default function CompanyCard({ company, stats }: Props) {
       <div className={styles.body}>
         <div className={styles.identity}>
           <CompanyLogo id={company.id} name={company.name} logoUrl={company.logoUrl} />
-          {stats?.category && <span className={styles.pill}>{stats.category}</span>}
+          {categoryLabel(company.category) && <span className={styles.pill}>{categoryLabel(company.category)}</span>}
         </div>
         <h3 className={styles.name}>{company.name}</h3>
         <div className={styles.footer}>
