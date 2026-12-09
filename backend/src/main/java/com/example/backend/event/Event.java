@@ -70,7 +70,7 @@ public class Event {
     private String location;
 
     @Column(name = "image_url", columnDefinition = "TEXT")
-    private String imageUrl = "/images/event-cover.jpg";
+    private String imageUrl = "/images/eventina-logo.svg";
 
     @Column(name = "starts_at", nullable = false)
     private LocalDateTime startsAt;

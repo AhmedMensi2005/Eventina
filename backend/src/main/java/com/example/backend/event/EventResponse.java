@@ -18,7 +18,8 @@ public record EventResponse(
         Integer capacity,
         Event.EventStatus status,
         Event.Privacy privacy,
-        Long companyId) {
+        Long companyId,
+        String companyName) {
 
     public static EventResponse from(Event event) {
         return new EventResponse(
@@ -26,6 +27,8 @@ public record EventResponse(
                 event.getWhyMeet(), List.copyOf(event.getObjectives()),
                 event.getCategorie(), event.getLocation(), event.getImageUrl(),
                 event.getStartsAt(), event.getEndsAt(), event.getCapacity(),
-                event.getStatus(), event.getPrivacy(), event.getCompany().getId());
+                event.getStatus(), event.getPrivacy(),
+                event.getCompany() == null ? null : event.getCompany().getId(),
+                event.getCompany() == null ? null : event.getCompany().getName());
     }
 }

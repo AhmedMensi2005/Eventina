@@ -118,6 +118,17 @@ class EventUpdateAccessTests {
         assertUnchanged();
     }
 
+    @Test
+    void anEventThatHasAlreadyStartedCannotBeUpdated() throws Exception {
+        event.setStartsAt(LocalDateTime.now().minusDays(2));
+        event.setEndsAt(LocalDateTime.now().minusDays(1));
+        events.saveAndFlush(event);
+
+        mvc.perform(body(put(EVENT, event.getId())).with(as("admin", "ADMIN")))
+                .andExpect(status().isConflict());
+        assertUnchanged();
+    }
+
     private void assertUnchanged() {
         Event stored = events.findById(event.getId()).orElseThrow();
         assertThat(stored.getTitle()).isEqualTo("Draft event");

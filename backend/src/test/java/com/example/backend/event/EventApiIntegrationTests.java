@@ -102,7 +102,7 @@ class EventApiIntegrationTests {
             .andExpect(status().isCreated())
             .andExpect(header().exists("Location"))
             .andExpect(jsonPath("$.companyId").value(company.getId()))
-            .andExpect(jsonPath("$.imageUrl").value("/images/event-cover.jpg"))
+            .andExpect(jsonPath("$.imageUrl").value("/images/eventina-logo.svg"))
             .andExpect(jsonPath("$.company").doesNotExist());
         events.flush();
         assertThat(events.findAll()).hasSize(2);
