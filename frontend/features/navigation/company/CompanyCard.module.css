@@ -1,0 +1,137 @@
+.card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  overflow: hidden;
+  color: inherit;
+  text-decoration: none;
+  background: var(--color-surface);
+  border: var(--border-default);
+  border-radius: 20px;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.card:hover {
+  transform: translateY(-4px);
+  border-color: var(--color-accent);
+  box-shadow: 0 16px 32px rgba(84, 37, 54, 0.12);
+}
+
+.card:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-primary);
+  outline-offset: 3px;
+}
+
+.banner {
+  position: relative;
+  height: 92px;
+  overflow: hidden;
+}
+
+.banner0 { background: linear-gradient(135deg, var(--color-surface-alt) 0%, #EBD7BF 100%); }
+.banner1 { background: linear-gradient(135deg, #EFD9DF 0%, var(--color-surface-alt) 100%); }
+.banner2 { background: linear-gradient(135deg, #F6E7D2 0%, #E9D3B6 100%); }
+
+.circleLarge,
+.circleSmall {
+  position: absolute;
+  border-radius: 50%;
+}
+
+.circleLarge {
+  top: -44px;
+  right: -28px;
+  width: 150px;
+  height: 150px;
+  background: var(--color-accent);
+  opacity: 0.35;
+}
+
+.circleSmall {
+  top: 34px;
+  right: 64px;
+  width: 44px;
+  height: 44px;
+  background: var(--color-highlight);
+  opacity: 0.12;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 0 24px 22px;
+}
+
+/* The logo overlaps the banner. */
+.identity {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: -36px;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  margin-bottom: 4px;
+  padding: 4px 12px;
+  overflow: hidden;
+  color: var(--color-primary);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  background: var(--color-surface-alt);
+  border-radius: var(--radius-pill);
+}
+
+.name {
+  margin: 4px 0 0;
+  color: var(--color-text);
+  font: 400 28px/32px var(--font-serif);
+  overflow-wrap: anywhere;
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 4px;
+  padding-top: 14px;
+  border-top: var(--border-default);
+}
+
+.count {
+  color: var(--color-muted);
+  font-size: 13px;
+}
+
+.go {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-highlight);
+  font-size: 13px;
+  font-weight: 600;
+  transition: gap 0.2s ease;
+}
+
+.card:hover .go {
+  gap: 10px;
+  color: var(--color-primary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .go {
+    transition: none;
+  }
+
+  .card:hover {
+    transform: none;
+  }
+}

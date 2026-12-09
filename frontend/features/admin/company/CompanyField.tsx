@@ -5,7 +5,7 @@ type Props = {
   label: string;
   value: string;
   error?: string;
-  type?: "text" | "email";
+  type?: "text" | "email" | "url";
   autoFocus?: boolean;
   className?: string;
   // For a form that shows one message for all its fields: mark the field and point to that message.
