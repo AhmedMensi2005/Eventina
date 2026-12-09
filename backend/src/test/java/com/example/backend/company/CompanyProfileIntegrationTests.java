@@ -152,33 +152,15 @@ class CompanyProfileIntegrationTests {
     }
 
     @Test
-    void adminSavesTheLogoUrlAndAnEmptyLogoIsStoredAsNull() throws Exception {
-        updateWithLogo("admin", "ADMIN", "  https://cdn.example.test/logo.png ")
+    void savingTheDetailsKeepsAnAlreadySavedLogoUrl() throws Exception {
+        company.setLogoUrl("https://cdn.example.test/logo.png");
+        companies.saveAndFlush(company);
+
+        // The form no longer sends a logo: the saved address must survive.
+        update("admin", "ADMIN", "Our company", "contact@ours.test")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.logoUrl").value("https://cdn.example.test/logo.png"));
         assertStoredLogo("https://cdn.example.test/logo.png");
-
-        updateWithLogo("admin", "ADMIN", "   ")
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.logoUrl").value(nullValue()));
-        assertStoredLogo(null);
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"javascript:alert(1)", "data:image/png;base64,AAAA", "ftp://example.test/a.png",
-            "example.test/a.png", "https://exa mple.test/a.png", "https://"})
-    void logoUrlThatIsNotHttpOrHttpsIsRefused(String logoUrl) throws Exception {
-        updateWithLogo("admin", "ADMIN", logoUrl)
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").value("L’adresse du logo doit commencer par http:// ou https://"));
-        assertStoredLogo(null);
-    }
-
-    @Test
-    void tooLongLogoUrlIsRefused() throws Exception {
-        updateWithLogo("admin", "ADMIN", "https://example.test/" + "a".repeat(2048))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").value("L’adresse du logo doit contenir au plus 2048 caractères"));
     }
 
     @Test
@@ -268,13 +250,6 @@ class CompanyProfileIntegrationTests {
         return mvc.perform(put(PROFILE).with(as(account, role))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"name\":\"" + name + "\",\"email\":\"" + email + "\"}"));
-    }
-
-    private ResultActions updateWithLogo(String account, String role, String logoUrl) throws Exception {
-        reload();
-        return mvc.perform(put(PROFILE).with(as(account, role))
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"name\":\"Our company\",\"email\":\"contact@ours.test\",\"logoUrl\":\"" + logoUrl + "\"}"));
     }
 
     // categoryJson is a raw JSON value: a quoted string or null.

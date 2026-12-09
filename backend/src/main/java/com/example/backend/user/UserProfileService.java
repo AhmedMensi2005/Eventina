@@ -3,6 +3,7 @@ package com.example.backend.user;
 import com.example.backend.auth.security.JwtService;
 import com.example.backend.company.Company;
 import com.example.backend.event.EventRepository;
+import com.example.backend.image.ImageKind;
 import com.example.backend.user.dto.ProfileResponse;
 import com.example.backend.user.dto.UpdateProfileRequest;
 import com.example.backend.user.dto.UpdateProfileResponse;
@@ -110,7 +111,8 @@ public class UserProfileService {
                 user.isActive(),
                 user.isEmailVerified(),
                 user.getCreatedAt(),
-                events);
+                events,
+                ImageKind.AVATAR.urlOf(user.getAvatarKey()));
     }
 
     private ResponseStatusException emailInUse() {

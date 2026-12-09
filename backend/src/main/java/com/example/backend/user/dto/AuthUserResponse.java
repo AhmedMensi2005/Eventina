@@ -1,5 +1,6 @@
 package com.example.backend.user.dto;
 
+import com.example.backend.image.ImageKind;
 import com.example.backend.user.User;
 
 public record AuthUserResponse(
@@ -9,7 +10,8 @@ public record AuthUserResponse(
     String email,
     String role,
     boolean active,
-    boolean emailVerified
+    boolean emailVerified,
+    String avatarUrl
 ) {
     public static AuthUserResponse from(User user) {
         return new AuthUserResponse(
@@ -19,7 +21,8 @@ public record AuthUserResponse(
             user.getEmail(),
             user.getRole(),
             user.isActive(),
-            user.isEmailVerified()
+            user.isEmailVerified(),
+            ImageKind.AVATAR.urlOf(user.getAvatarKey())
         );
     }
 }

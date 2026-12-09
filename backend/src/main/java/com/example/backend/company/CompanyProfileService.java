@@ -8,6 +8,8 @@ import com.example.backend.dashboard.CompanyDashboardResponse;
 import com.example.backend.dashboard.CompanyDashboardResponse.EventEntry;
 import com.example.backend.dashboard.CompanyDashboardResponse.State;
 import com.example.backend.dashboard.CompanyDashboardService;
+import com.example.backend.image.ImageKind;
+import com.example.backend.image.ImageService;
 import com.example.backend.user.Admin;
 import java.util.Comparator;
 import java.util.EnumMap;
@@ -18,6 +20,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
 @Service
@@ -27,10 +30,13 @@ public class CompanyProfileService {
 
     private final CompanyRepository companyRepository;
     private final CompanyDashboardService dashboardService;
+    private final ImageService images;
 
-    public CompanyProfileService(CompanyRepository companyRepository, CompanyDashboardService dashboardService) {
+    public CompanyProfileService(
+            CompanyRepository companyRepository, CompanyDashboardService dashboardService, ImageService images) {
         this.companyRepository = companyRepository;
         this.dashboardService = dashboardService;
+        this.images = images;
     }
 
     @Transactional(readOnly = true)
@@ -52,9 +58,47 @@ public class CompanyProfileService {
 
         company.setName(request.name());
         company.setEmail(email);
-        company.setLogoUrl(request.logoUrl());
         company.setCategory(request.category() == null ? null : CompanyCategory.valueOf(request.category()));
         return profileOf(company);
+    }
+
+    @Transactional
+    public CompanyProfileResponse replaceLogo(MultipartFile file) {
+        Company company = adminCompany();
+        String oldKey = company.getLogoKey();
+        String newKey = images.store(file, ImageKind.LOGO);
+
+        company.setLogoKey(newKey);
+        // The uploaded logo replaces any older address.
+        company.setLogoUrl(null);
+        try {
+            companyRepository.saveAndFlush(company);
+        } catch (RuntimeException exception) {
+            images.delete(ImageKind.LOGO, newKey);
+            throw exception;
+        }
+        images.delete(ImageKind.LOGO, oldKey);
+        return profileOf(company);
+    }
+
+    @Transactional
+    public CompanyProfileResponse removeLogo() {
+        Company company = adminCompany();
+        String oldKey = company.getLogoKey();
+
+        company.setLogoKey(null);
+        company.setLogoUrl(null);
+        companyRepository.saveAndFlush(company);
+        images.delete(ImageKind.LOGO, oldKey);
+        return profileOf(company);
+    }
+
+    private Company adminCompany() {
+        Company company = dashboardService.signedInCompany();
+        if (!isSignedInAdmin(company)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only admins can change the company logo");
+        }
+        return company;
     }
 
     // The figures and the status of each event follow the rules of the company dashboard.
@@ -65,7 +109,7 @@ public class CompanyProfileService {
         return new CompanyProfileResponse(
                 company.getName(),
                 company.getEmail(),
-                company.getLogoUrl(),
+                company.displayLogo(),
                 company.getCategory(),
                 isSignedInAdmin(company),
                 dashboard.kpis().events(),
