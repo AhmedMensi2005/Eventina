@@ -52,6 +52,7 @@ public class CompanyProfileService {
 
         company.setName(request.name());
         company.setEmail(email);
+        company.setLogoUrl(request.logoUrl());
         return profileOf(company);
     }
 
@@ -63,6 +64,7 @@ public class CompanyProfileService {
         return new CompanyProfileResponse(
                 company.getName(),
                 company.getEmail(),
+                company.getLogoUrl(),
                 isSignedInAdmin(company),
                 dashboard.kpis().events(),
                 dashboard.kpis().registrations(),

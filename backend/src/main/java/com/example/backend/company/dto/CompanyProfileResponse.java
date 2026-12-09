@@ -14,6 +14,7 @@ import java.util.Map;
 public record CompanyProfileResponse(
         String name,
         String email,
+        String logoUrl,
         boolean canEdit,
         int events,
         int registrations,
