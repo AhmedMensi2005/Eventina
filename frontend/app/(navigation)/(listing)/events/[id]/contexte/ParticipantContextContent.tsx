@@ -8,6 +8,7 @@ import ContextObjectives from "@/features/event_management/contexte/ContextObjec
 
 import styles from "./page.module.css";
 
+// The banner, category and title are in the header of the event page, so they are not repeated here.
 export default function ParticipantContextContent() {
   const { event } = useEventDetails();
 
@@ -15,29 +16,17 @@ export default function ParticipantContextContent() {
 
   return (
     <div className={styles.context}>
-      <section className={styles.cover}>
-        <div
-          className={styles.coverImage}
-          style={{
-            backgroundImage: `linear-gradient(rgba(37, 21, 28, .25), rgba(37, 21, 28, .55)), url("${event.imageUrl || "/images/event-cover.jpg"}")`,
-          }}
-        >
-          <span>{event.categorie}</span>
-          <h2>{event.title}</h2>
-        </div>
-      </section>
-
       {event.description?.trim() && (
         <ContextIntroduction
-          subtitle="LE SENS DE CETTE RENCONTRE"
-          title="Présentation de l'événement"
+          subtitle="ABOUT THIS EVENT"
+          title="About the event"
           description={event.description}
         />
       )}
 
-      <ContextWhyMeet description={event.whyMeet} />
+      <ContextWhyMeet title="Why we meet" description={event.whyMeet} />
 
-      <ContextObjectives objectives={event.objectives} />
+      <ContextObjectives title="Objectives" objectives={event.objectives} />
     </div>
   );
 }

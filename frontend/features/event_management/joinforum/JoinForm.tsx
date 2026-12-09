@@ -20,11 +20,13 @@ interface JoinFormProps {
   canEdit?: boolean;
   /** Only participants submit answers; staff accounts never register. */
   canSubmit?: boolean;
+  /** Called once after the answers have been sent. */
+  onSubmitted?: () => void;
 }
 
 type AnswerValue = string | string[];
 
-export default function JoinForm({ eventId, canEdit = false, canSubmit = true }: JoinFormProps) {
+export default function JoinForm({ eventId, canEdit = false, canSubmit = true, onSubmitted }: JoinFormProps) {
   const [forum, setForum] = useState<JoinForum | null>(null);
   const [questions, setQuestions] = useState<JoinQuestionDraft[]>([]);
   const [draftQuestions, setDraftQuestions] = useState<JoinQuestionDraft[]>([]);
@@ -158,6 +160,7 @@ export default function JoinForm({ eventId, canEdit = false, canSubmit = true }:
       );
 
       setSuccess("Your answers have been submitted successfully!");
+      onSubmitted?.();
     } catch {
       setSubmitError(
         "Failed to submit your answers. Please try again."
