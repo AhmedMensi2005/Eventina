@@ -16,7 +16,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-/** The profile of the signed-in staff account. */
+/** The profile of the signed-in account: company staff or participant. */
 @Service
 public class UserProfileService {
 
@@ -35,12 +35,12 @@ public class UserProfileService {
 
     @Transactional(readOnly = true)
     public ProfileResponse getProfile() {
-        return profileOf(signedInStaff());
+        return profileOf(signedInAccount());
     }
 
     @Transactional
     public UpdateProfileResponse updateProfile(UpdateProfileRequest request) {
-        User user = signedInStaff();
+        User user = signedInAccount();
         // A change of email returns a new token, which a deactivated account must not receive.
         if (!user.isActive()) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Your account is inactive");
@@ -72,13 +72,14 @@ public class UserProfileService {
     }
 
     // The account comes from the database record of the token's owner, never from the request.
-    private User signedInStaff() {
+    private User signedInAccount() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         User user = authentication == null ? null
                 : userRepository.findByEmailIgnoreCase(authentication.getName()).orElse(null);
 
-        if (!(user instanceof Admin || user instanceof Manager || user instanceof Organizer)) {
-            throw new AccessDeniedException("Only company staff have a profile page");
+        if (!(user instanceof Admin || user instanceof Manager || user instanceof Organizer
+                || user instanceof Participant)) {
+            throw new AccessDeniedException("This account has no profile page");
         }
         return user;
     }
@@ -87,6 +88,7 @@ public class UserProfileService {
         Company company = null;
         int events = 0;
 
+        // A participant has no company and runs no events: the page lists their registrations instead.
         // An admin counts the company's events; the other roles count the events they work on.
         if (user instanceof Admin admin) {
             company = admin.getCompany();

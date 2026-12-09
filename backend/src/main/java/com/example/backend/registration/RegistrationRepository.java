@@ -24,6 +24,8 @@ public interface RegistrationRepository
 
     List<EventRegistration> findByEventId(Long eventId);
 
+    List<EventRegistration> findByUserEmailIgnoreCaseOrderByRegisteredAtDesc(String email);
+
     /** The figures of one registration, without any participant data. */
     interface RegistrationFigure {
         Long getEventId();

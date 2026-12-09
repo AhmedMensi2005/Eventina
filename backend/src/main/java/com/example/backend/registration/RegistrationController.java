@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.example.backend.ticket.TicketResponse;
+import com.example.backend.registration.dto.MyRegistrationResponse;
 import com.example.backend.registration.dto.RegistrationResponse;
 
 @RestController
@@ -50,6 +51,14 @@ public class RegistrationController {
             : registrationService.register(eventId, userId);
 
         return ResponseEntity.status(HttpStatus.CREATED).body(RegistrationResponse.from(registration));
+    }
+
+    /** Registrations of the signed-in participant. It never takes a user id. */
+    @GetMapping("/me")
+    public ResponseEntity<List<MyRegistrationResponse>> getMyRegistrations(Authentication authentication) {
+        return ResponseEntity.ok()
+            .cacheControl(CacheControl.noStore())
+            .body(registrationService.getMyRegistrations(authentication.getName()));
     }
 
     @GetMapping("/event/{eventId}")
