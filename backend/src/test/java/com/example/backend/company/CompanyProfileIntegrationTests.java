@@ -1,6 +1,7 @@
 package com.example.backend.company;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.nullValue;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -151,6 +152,36 @@ class CompanyProfileIntegrationTests {
     }
 
     @Test
+    void adminSavesTheLogoUrlAndAnEmptyLogoIsStoredAsNull() throws Exception {
+        updateWithLogo("admin", "ADMIN", "  https://cdn.example.test/logo.png ")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.logoUrl").value("https://cdn.example.test/logo.png"));
+        assertStoredLogo("https://cdn.example.test/logo.png");
+
+        updateWithLogo("admin", "ADMIN", "   ")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.logoUrl").value(nullValue()));
+        assertStoredLogo(null);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"javascript:alert(1)", "data:image/png;base64,AAAA", "ftp://example.test/a.png",
+            "example.test/a.png", "https://exa mple.test/a.png", "https://"})
+    void logoUrlThatIsNotHttpOrHttpsIsRefused(String logoUrl) throws Exception {
+        updateWithLogo("admin", "ADMIN", logoUrl)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("L’adresse du logo doit commencer par http:// ou https://"));
+        assertStoredLogo(null);
+    }
+
+    @Test
+    void tooLongLogoUrlIsRefused() throws Exception {
+        updateWithLogo("admin", "ADMIN", "https://example.test/" + "a".repeat(2048))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("L’adresse du logo doit contenir au plus 2048 caractères"));
+    }
+
+    @Test
     void keepingTheSameEmailIsAllowed() throws Exception {
         update("admin", "ADMIN", "Renamed", "contact@ours.test").andExpect(status().isOk());
     }
@@ -199,6 +230,18 @@ class CompanyProfileIntegrationTests {
         return mvc.perform(put(PROFILE).with(as(account, role))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"name\":\"" + name + "\",\"email\":\"" + email + "\"}"));
+    }
+
+    private ResultActions updateWithLogo(String account, String role, String logoUrl) throws Exception {
+        reload();
+        return mvc.perform(put(PROFILE).with(as(account, role))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"Our company\",\"email\":\"contact@ours.test\",\"logoUrl\":\"" + logoUrl + "\"}"));
+    }
+
+    private void assertStoredLogo(String logoUrl) {
+        reload();
+        assertThat(companies.findById(company.getId()).orElseThrow().getLogoUrl()).isEqualTo(logoUrl);
     }
 
     private void assertStored(Company target, String name, String email) {

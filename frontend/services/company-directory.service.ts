@@ -1,7 +1,7 @@
 import { isAxiosError } from "axios";
 import api from "./api";
 
-export type PublicCompany = { id: number; name: string };
+export type PublicCompany = { id: number; name: string; logoUrl?: string | null };
 
 const COMPANY_ENDPOINT = "/api/companies/available";
 

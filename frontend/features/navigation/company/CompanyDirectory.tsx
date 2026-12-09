@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import EmptyState from "@/components/shared/EmptyState/EmptyState";
 import { getPublicCompanies, type PublicCompany } from "@/services/company-directory.service";
@@ -8,7 +7,8 @@ import { eventService } from "@/services/event.service";
 import type { Event } from "@/types/event";
 import { getPublicEventCategories, PublicEventCategoryFilter } from "../events/PublicEventFilters";
 import listing from "../events/ParticipantEventsPage.module.css";
-import profile from "@/features/admin/company/CompanyProfile.module.css";
+import CompanyCard from "./CompanyCard";
+import { getCompanyEventStats } from "./companyCardData";
 import styles from "./PublicCompany.module.css";
 
 type DirectoryState =
@@ -44,6 +44,8 @@ export default function CompanyDirectory() {
         company.name.toLowerCase().includes(query)
         && (!matchingCompanyIds || matchingCompanyIds.has(company.id)))
     : [];
+
+  const stats = state.status === "ready" ? getCompanyEventStats(state.events) : null;
 
   function resetFilters() {
     setSearch("");
@@ -96,11 +98,9 @@ export default function CompanyDirectory() {
             ? <EmptyState title="Aucune organisation inscrite" description="Les organisations apparaîtront ici après leur inscription." />
             : <EmptyState title="Aucune organisation trouvée" description="Essayez un autre nom ou réinitialisez les filtres." onReset={resetFilters} />
         ) : (
-          <div className={listing.grid}>
+          <div className={styles.cards}>
             {companies.map((company) => (
-              <Link key={company.id} href={`/company/${company.id}`} className={`${profile.card} ${styles.companyLink}`}>
-                {company.name}
-              </Link>
+              <CompanyCard key={company.id} company={company} stats={stats?.get(company.id)} />
             ))}
           </div>
         )}
