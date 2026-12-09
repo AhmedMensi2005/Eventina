@@ -1,0 +1,9 @@
+.chip { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 4px 16px 4px 4px; background: var(--color-surface-alt); border-radius: var(--radius-pill); color: var(--color-text); text-decoration: none; }
+.chip:hover { outline: 2px solid var(--color-primary); }
+.chip:focus-visible { outline: var(--focus-ring-width) solid var(--color-primary); outline-offset: var(--focus-ring-offset); }
+.avatar { display: grid; flex-shrink: 0; place-items: center; width: 40px; height: 40px; background: var(--color-primary); border-radius: 50%; color: var(--color-surface); font-size: 14px; font-weight: 600; }
+.name { overflow: hidden; max-width: 180px; font-size: 14px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 640px) {
+  .chip { padding-right: 4px; }
+  .name { display: none; }
+}

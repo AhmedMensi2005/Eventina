@@ -1,8 +1,10 @@
 import { formatDate } from "../dashboard/companyDashboardData";
-import type { StaffRole, UserProfileData } from "./userProfile.types";
+import type { ProfileRole, UserProfileData } from "./userProfile.types";
 
 // Prepares backend values for the blocks of the profile page.
-const ROLE_LABELS: Record<StaffRole, string> = { ADMIN: "Admin", MANAGER: "Manager", ORGANIZER: "Organizer" };
+const ROLE_LABELS: Record<ProfileRole, string> = {
+  ADMIN: "Admin", MANAGER: "Manager", ORGANIZER: "Organizer", PARTICIPANT: "Participant",
+};
 
 export function fullName({ firstName, lastName }: Pick<UserProfileData, "firstName" | "lastName">) {
   return `${firstName} ${lastName}`.trim();

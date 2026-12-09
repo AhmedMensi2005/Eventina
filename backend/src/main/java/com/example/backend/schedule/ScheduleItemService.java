@@ -34,6 +34,17 @@ public class ScheduleItemService {
         return scheduleItemRepository.findByEventIdOrderByStartsAtAsc(eventId);
     }
 
+    // Schedule of a published public event for anyone; any other event looks missing.
+    @Transactional(readOnly = true)
+    public List<ScheduleItem> getPublicSchedule(Long eventId) {
+        Event event = findEvent(eventId);
+        if (event.getStatus() != Event.EventStatus.PUBLISHED
+                || event.getPrivacy() != Event.Privacy.PUBLIC) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Event not found");
+        }
+        return scheduleItemRepository.findByEventIdOrderByStartsAtAsc(eventId);
+    }
+
     // Return one activity belonging to the selected event.
     @Transactional(readOnly = true)
     public ScheduleItem getScheduleItem(Long eventId, Long itemId) {

@@ -18,7 +18,10 @@ import com.example.backend.user.User;
 import com.example.backend.user.Participant;
 import com.example.backend.user.UserRepository;
 import com.example.backend.ticket.TicketResponse;
+import com.example.backend.ticket.Ticket;
+import com.example.backend.ticket.TicketRepository;
 import com.example.backend.ticket.TicketService;
+import com.example.backend.registration.dto.MyRegistrationResponse;
 import com.example.backend.registration.EventRegistration.RegistrationStatus;
 
 @Service
@@ -28,6 +31,7 @@ public class RegistrationService {
     private final EventRepository eventRepository;
     private final UserRepository userRepository;
     private final TicketService ticketService;
+    private final TicketRepository ticketRepository;
     private final EventStaffAccess eventStaffAccess;
 
     public RegistrationService(
@@ -35,11 +39,13 @@ public class RegistrationService {
             EventRepository eventRepository,
             UserRepository userRepository,
             TicketService ticketService,
+            TicketRepository ticketRepository,
             EventStaffAccess eventStaffAccess) {
         this.registrationRepository = registrationRepository;
         this.eventRepository = eventRepository;
         this.userRepository = userRepository;
         this.ticketService = ticketService;
+        this.ticketRepository = ticketRepository;
         this.eventStaffAccess = eventStaffAccess;
     }
 
@@ -116,6 +122,19 @@ public class RegistrationService {
                 registration.getUser().getEmail(),
                 registration.getStatus().name(),
                 registration.getRegisteredAt()))
+            .toList();
+    }
+
+    /** The registrations of the signed-in participant only; the account comes from the token. */
+    @Transactional(readOnly = true)
+    @PreAuthorize("hasRole('PARTICIPANT')")
+    public List<MyRegistrationResponse> getMyRegistrations(String userEmail) {
+        return registrationRepository.findByUserEmailIgnoreCaseOrderByRegisteredAtDesc(userEmail).stream()
+            .map(registration -> MyRegistrationResponse.from(registration,
+                registration.getStatus() == RegistrationStatus.CONFIRMED
+                    ? ticketRepository.findByRegistrationId(registration.getId())
+                        .map(Ticket::getAccessToken).orElse(null)
+                    : null))
             .toList();
     }
 

@@ -216,11 +216,48 @@ class UserProfileIntegrationTests {
     }
 
     // The role in the token is not trusted: the account in the database decides.
-    @ParameterizedTest
-    @ValueSource(strings = {"participant", "unknown"})
-    void accountsThatAreNotStaffAreRefused(String name) throws Exception {
-        read(name, "ADMIN").andExpect(status().isForbidden());
-        update(name, "ADMIN", "A", "B", "c@example.test").andExpect(status().isForbidden());
+    @Test
+    void unknownAccountsAreRefused() throws Exception {
+        read("unknown", "ADMIN").andExpect(status().isForbidden());
+        update("unknown", "ADMIN", "A", "B", "c@example.test").andExpect(status().isForbidden());
+    }
+
+    @Test
+    void aParticipantReadsOnlyTheirOwnProfile() throws Exception {
+        String body = read("participant", "PARTICIPANT")
+                .andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(jsonPath("$.firstName").value("participant"))
+                .andExpect(jsonPath("$.email").value("participant@example.test"))
+                .andExpect(jsonPath("$.role").value("PARTICIPANT"))
+                .andExpect(jsonPath("$.companyName").isEmpty())
+                .andExpect(jsonPath("$.createdAt").isNotEmpty())
+                .andExpect(jsonPath("$.events").value(0))
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat(body).doesNotContain("password", "admin@", "manager@", "organizer@");
+    }
+
+    @Test
+    void aParticipantChangesTheirNameAndEmailWithANewToken() throws Exception {
+        String body = update("participant", "PARTICIPANT", " Yassine ", "Trabelsi", "yassine@example.test")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.profile.firstName").value("Yassine"))
+                .andExpect(jsonPath("$.profile.email").value("yassine@example.test"))
+                .andExpect(jsonPath("$.profile.emailVerified").value(false))
+                .andExpect(jsonPath("$.accessToken").isNotEmpty())
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat(body).doesNotContain("password");
+        // The other accounts are untouched.
+        assertThat(stored(manager).getFirstName()).isEqualTo("manager");
+    }
+
+    @Test
+    void aParticipantCannotTakeAnotherAccountsEmail() throws Exception {
+        update("participant", "PARTICIPANT", "A", "B", "manager@example.test")
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("This email address is already in use"));
     }
 
     @Test

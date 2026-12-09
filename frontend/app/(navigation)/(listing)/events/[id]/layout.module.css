@@ -1,0 +1,61 @@
+.page {
+  flex: 1;
+  padding: var(--space-4) clamp(16px, 4vw, 32px) var(--space-8);
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+.inner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-width: 1160px;
+  margin: 0 auto;
+}
+
+.back {
+  align-self: flex-start;
+  color: var(--color-highlight);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.content {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: flex-start;
+}
+
+.mainContent {
+  flex: 2 1 520px;
+  min-width: 0;
+}
+
+.side {
+  display: flex;
+  flex: 1 1 320px;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.state {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 16px;
+  min-height: 40vh;
+  color: var(--color-muted);
+}
+
+.state button {
+  padding: 10px 20px;
+  border: var(--border-default);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: var(--color-primary);
+  cursor: pointer;
+}
