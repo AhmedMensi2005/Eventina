@@ -29,8 +29,8 @@ public class JoinForumController {
     }
 
     @GetMapping("/event/{eventId}")
-public JoinForum findByEventId(@PathVariable Long eventId) {
-    return service.findByEventId(eventId);
+public JoinForumResponse findByEventId(@PathVariable Long eventId) {
+    return JoinForumResponse.from(service.findByEventId(eventId));
 }
 
     @GetMapping("/{id}")

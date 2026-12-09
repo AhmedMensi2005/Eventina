@@ -46,7 +46,7 @@ export default function ParticipantEventCard({ event }: Props) {
         <p>{date}{validStartDate && validEndDate && ` · ${startTime}–${endTime}`}</p>
         <p className={styles.location}>{event.location || "Lieu à préciser"}</p>
         <p className={styles.capacity}>{event.capacity} places</p>
-        <Link className={styles.viewButton} href={`/events/${event.id}`}>
+        <Link className={styles.viewButton} href={`/events/${event.id}/contexte`}>
           Voir l&apos;événement
         </Link>
       </div>

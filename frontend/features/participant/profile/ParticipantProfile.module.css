@@ -1,0 +1,37 @@
+/* Only what differs from the company profile page, whose styles are reused. */
+/* The element name makes these rules win over the reused class, whatever the load order. */
+/* The public navbar is not fixed, so the page needs no extra top space. */
+main.page { width: 100%; max-width: 1100px; margin: 0 auto; padding: var(--space-4); }
+header.hero { position: relative; overflow: hidden; }
+span.avatar { font-size: 48px; }
+span.rolePill { background: var(--color-primary); color: var(--color-surface); }
+button.edit { position: relative; }
+
+.filter { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.select { height: 44px; padding: 0 12px; background: var(--color-surface); border: var(--border-default); border-radius: var(--radius-control); color: var(--color-text); font: inherit; font-size: 14px; cursor: pointer; }
+.select:focus-visible { outline: var(--focus-ring-width) solid var(--color-primary); outline-offset: var(--focus-ring-offset); }
+
+.list { display: flex; flex-direction: column; gap: 12px; }
+.registration { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: var(--space-2); background: var(--color-surface); border: var(--border-default); border-radius: var(--radius-card); color: inherit; text-decoration: none; transition: border-color 0.2s ease, box-shadow 0.2s ease; }
+.registration:hover { border-color: var(--color-accent); box-shadow: 0 8px 20px rgba(84, 37, 54, 0.08); }
+.registration:focus-visible { outline: var(--focus-ring-width) solid var(--color-primary); outline-offset: var(--focus-ring-offset); }
+.date { display: flex; flex: none; flex-direction: column; align-items: center; justify-content: center; width: 56px; height: 56px; background: var(--color-surface-alt); border-radius: var(--radius-card); color: var(--color-primary); line-height: 1; }
+.day { font-family: var(--font-serif); font-size: 24px; }
+.month { margin-top: 2px; font-size: 10px; font-weight: 600; letter-spacing: 0.8px; text-transform: uppercase; }
+.summary { display: flex; flex: 1 1 240px; flex-direction: column; gap: 2px; min-width: 0; }
+.eventTitle { font-family: var(--font-serif); font-size: 22px; line-height: 26px; }
+.meta { color: var(--color-muted); font-size: 13px; }
+.status { padding: 4px 12px; border-radius: var(--radius-pill); font-size: 12px; font-weight: 500; }
+.accepted { background: var(--color-primary); color: var(--color-surface); }
+.pending { background: var(--color-surface-alt); color: var(--color-primary); }
+.rejected { background: var(--color-surface-alt); color: var(--color-highlight); border: var(--border-width) solid var(--color-highlight); }
+.go { display: inline-flex; align-items: center; gap: 6px; color: var(--color-highlight); font-size: 13px; font-weight: 600; }
+
+.empty { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 40px 24px; text-align: center; border: 1px dashed var(--color-border); border-radius: var(--radius-card); }
+.emptyTitle { color: var(--color-primary); font-family: var(--font-serif); font-size: 24px; }
+.discover { margin-top: 4px; padding: 12px 22px; background: var(--color-primary); border-radius: var(--radius-pill); color: var(--color-surface); font-size: 14px; font-weight: 500; text-decoration: none; }
+.discover:hover { background: var(--color-highlight); }
+
+@media (max-width: 48rem) {
+  main.page { padding: var(--space-2); }
+}

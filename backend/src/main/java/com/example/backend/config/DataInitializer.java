@@ -11,6 +11,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.example.backend.company.Company;
+import com.example.backend.company.CompanyCategory;
 import com.example.backend.company.CompanyRepository;
 import com.example.backend.event.Event;
 import com.example.backend.event.EventObjective;
@@ -60,8 +61,12 @@ public class DataInitializer implements CommandLineRunner {
                     Company newCompany = new Company();
                     newCompany.setName("Eventina Test Company");
                     newCompany.setEmail("dev@eventina.test");
+                    newCompany.setCategory(CompanyCategory.ENTREPRISE);
                     return companyRepository.save(newCompany);
                 });
+        if (company.getCategory() == null) {
+            company.setCategory(CompanyCategory.ENTREPRISE);
+        }
 
         // 2. ADMIN
         Admin admin = getOrCreateAdmin(

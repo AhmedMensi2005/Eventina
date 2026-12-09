@@ -34,7 +34,7 @@ export default function CompanyProfile() {
       <CompanyHeader profile={data} onEdit={() => setEditing(true)} />
       {data.canEdit && editing && (
         <EditCompanyForm
-          initial={{ name: data.name, email: data.email ?? "" }}
+          initial={{ name: data.name, email: data.email ?? "", logoUrl: data.logoUrl ?? "", category: data.category ?? "" }}
           onSave={save}
           onClose={() => setEditing(false)}
         />

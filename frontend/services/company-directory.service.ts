@@ -1,7 +1,8 @@
 import { isAxiosError } from "axios";
 import api from "./api";
+import type { CompanyCategory } from "@/features/admin/company/companyCategories";
 
-export type PublicCompany = { id: number; name: string };
+export type PublicCompany = { id: number; name: string; logoUrl?: string | null; category?: CompanyCategory | null };
 
 const COMPANY_ENDPOINT = "/api/companies/available";
 

@@ -24,6 +24,13 @@ public class Company {
     @Column(unique = true)
     private String email;
 
+    @Column(length = 2048)
+    private String logoUrl;
+
+    // Optional: companies created before categories existed keep null.
+    @Enumerated(EnumType.STRING)
+    private CompanyCategory category;
+
     @OneToMany(mappedBy = "company")
     private List<Admin> admins = new ArrayList<>();
 
@@ -55,6 +62,22 @@ public class Company {
 
     public void setEmail(String email) {
         this.email = email;
+    }
+
+    public String getLogoUrl() {
+        return logoUrl;
+    }
+
+    public void setLogoUrl(String logoUrl) {
+        this.logoUrl = logoUrl;
+    }
+
+    public CompanyCategory getCategory() {
+        return category;
+    }
+
+    public void setCategory(CompanyCategory category) {
+        this.category = category;
     }
 
     public List<Admin> getAdmins() {

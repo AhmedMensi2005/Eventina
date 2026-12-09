@@ -1,14 +1,14 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import EmptyState from "@/components/shared/EmptyState/EmptyState";
 import { getPublicCompanies, type PublicCompany } from "@/services/company-directory.service";
 import { eventService } from "@/services/event.service";
 import type { Event } from "@/types/event";
-import { getPublicEventCategories, PublicEventCategoryFilter } from "../events/PublicEventFilters";
 import listing from "../events/ParticipantEventsPage.module.css";
-import profile from "@/features/admin/company/CompanyProfile.module.css";
+import CompanyCard from "./CompanyCard";
+import CompanyCategoryFilter from "./CompanyCategoryFilter";
+import { filterCompanies, getCompanyEventStats } from "./companyCardData";
 import styles from "./PublicCompany.module.css";
 
 type DirectoryState =
@@ -33,17 +33,9 @@ export default function CompanyDirectory() {
     return () => { active = false; };
   }, [attempt]);
 
-  const categories = state.status === "ready" ? getPublicEventCategories(state.events) : [];
-  const matchingCompanyIds = state.status === "ready" && category
-    ? new Set(state.events
-        .filter((event) => event.categorie === category)
-        .map((event) => event.companyId))
-    : null;
-  const companies = state.status === "ready"
-    ? state.companies.filter((company) =>
-        company.name.toLowerCase().includes(query)
-        && (!matchingCompanyIds || matchingCompanyIds.has(company.id)))
-    : [];
+  const companies = state.status === "ready" ? filterCompanies(state.companies, query, category) : [];
+
+  const stats = state.status === "ready" ? getCompanyEventStats(state.events) : null;
 
   function resetFilters() {
     setSearch("");
@@ -71,7 +63,7 @@ export default function CompanyDirectory() {
       <section className={listing.filterBar} aria-label="Filtres des organisations">
         <div className={`${listing.filters} ${styles.filters}`}>
           <button type="button" className={listing.all} onClick={resetFilters}>Toutes les organisations</button>
-          <PublicEventCategoryFilter {...{ categories, category, setCategory }} />
+          <CompanyCategoryFilter category={category} setCategory={setCategory} />
         </div>
       </section>
       <section className={listing.results} aria-labelledby="company-results">
@@ -96,11 +88,9 @@ export default function CompanyDirectory() {
             ? <EmptyState title="Aucune organisation inscrite" description="Les organisations apparaîtront ici après leur inscription." />
             : <EmptyState title="Aucune organisation trouvée" description="Essayez un autre nom ou réinitialisez les filtres." onReset={resetFilters} />
         ) : (
-          <div className={listing.grid}>
+          <div className={styles.cards}>
             {companies.map((company) => (
-              <Link key={company.id} href={`/company/${company.id}`} className={`${profile.card} ${styles.companyLink}`}>
-                {company.name}
-              </Link>
+              <CompanyCard key={company.id} company={company} stats={stats?.get(company.id)} />
             ))}
           </div>
         )}

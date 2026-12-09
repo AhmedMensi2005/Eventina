@@ -26,7 +26,7 @@ async function JoinFormContent({ params }: JoinFormPageProps) {
 
 export default function JoinFormPage(props: JoinFormPageProps) {
   return (
-    <Suspense fallback={<p>Chargement du formulaire...</p>}>
+    <Suspense fallback={<p>Loading the form…</p>}>
       <JoinFormContent {...props} />
     </Suspense>
   );

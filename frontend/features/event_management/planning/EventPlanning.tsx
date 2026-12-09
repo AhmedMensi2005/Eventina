@@ -14,7 +14,7 @@ export default function EventPlanning({ event, editable = false }: { event: Even
 
   useEffect(() => {
     const controller = new AbortController();
-    planningService.getSchedule(event.id, controller.signal).then((schedule) => {
+    (editable ? planningService.getSchedule : planningService.getPublicSchedule)(event.id, controller.signal).then((schedule) => {
       if (!controller.signal.aborted) setItems(schedule);
     }).catch((cause: unknown) => {
       if (controller.signal.aborted) return;
@@ -28,7 +28,7 @@ export default function EventPlanning({ event, editable = false }: { event: Even
       }
     });
     return () => controller.abort();
-  }, [event.id]);
+  }, [event.id, editable]);
 
   async function saveActivity(input: ScheduleInput, itemId: number | null) {
     try {
@@ -52,12 +52,12 @@ export default function EventPlanning({ event, editable = false }: { event: Even
   if (error) return <p role="alert">{error}</p>;
   if (!items) return <p role="status">Loading schedule…</p>;
   if (!editable && items.length === 0) {
-    return <EmptyState title="Le planning sera bientôt disponible"
-      description="Les activités de cet événement seront affichées ici." />;
+    return <EmptyState title="The schedule is coming soon"
+      description="The activities of this event will appear here." />;
   }
 
   const schedule = { items, eventStartsAt: event.startsAt, eventEndsAt: event.endsAt };
   return editable
     ? <Planning {...schedule} onSave={saveActivity} />
-    : <ParticipantPlanning {...schedule} />;
+    : <ParticipantPlanning items={items} />;
 }

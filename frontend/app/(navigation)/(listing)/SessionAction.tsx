@@ -1,7 +1,9 @@
-﻿"use client";
+"use client";
 
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
+import AccountChip from "@/features/navigation/session/AccountChip";
+import { useCurrentAccount } from "@/features/navigation/session/useCurrentAccount";
 import { logout } from "@/services/auth.service ";
 import styles from "./layout.module.css";
 
@@ -18,11 +20,17 @@ const hasSession = () => Boolean(localStorage.getItem("access_token"));
 
 export default function SessionAction() {
   const signedIn = useSyncExternalStore(subscribe, hasSession, () => false);
+  const account = useCurrentAccount(signedIn);
   function signOut() {
     logout(() => window.dispatchEvent(new Event("storage")));
   }
 
-  return signedIn ? (
-    <button type="button" className={styles.action} onClick={signOut}>Log out</button>
-  ) : <Link href="/login" className={styles.action}>Log in</Link>;
+  if (!signedIn) return <Link href="/login" className={styles.action}>Log in</Link>;
+
+  return (
+    <div className={styles.session}>
+      {account && <AccountChip account={account} />}
+      <button type="button" className={styles.logout} onClick={signOut}>Logout</button>
+    </div>
+  );
 }

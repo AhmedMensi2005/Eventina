@@ -1,3 +1,5 @@
 package com.example.backend.company.dto;
 
-public record PublicCompanyResponse(Long id, String name) {}
+import com.example.backend.company.CompanyCategory;
+
+public record PublicCompanyResponse(Long id, String name, String logoUrl, CompanyCategory category) {}

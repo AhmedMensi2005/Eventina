@@ -2,6 +2,7 @@ package com.example.backend.company;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import org.junit.jupiter.api.Test;
@@ -30,23 +31,53 @@ class CompanyDirectoryIntegrationTests {
                 .andExpect(status().isOk())
                 .andExpect(content().json("""
                         [
-                          {"id": %d, "name": "Alpha"},
-                          {"id": %d, "name": "Alpha"},
-                          {"id": %d, "name": "Zeta"}
+                          {"id": %d, "name": "Alpha", "logoUrl": null, "category": null},
+                          {"id": %d, "name": "Alpha", "logoUrl": null, "category": null},
+                          {"id": %d, "name": "Zeta", "logoUrl": null, "category": null}
                         ]
                         """.formatted(firstAlpha.getId(), secondAlpha.getId(), zeta.getId()),
                         JsonCompareMode.STRICT));
     }
 
     @Test
-    void anonymousDetailExposesOnlyIdAndName() throws Exception {
+    void anonymousDetailExposesOnlyIdNameLogoAndCategory() throws Exception {
         Company company = company("Alpha", "alpha@example.test");
 
         mvc.perform(get("/api/companies/available/{id}", company.getId()))
                 .andExpect(status().isOk())
                 .andExpect(content().json("""
-                        {"id": %d, "name": "Alpha"}
+                        {"id": %d, "name": "Alpha", "logoUrl": null, "category": null}
                         """.formatted(company.getId()), JsonCompareMode.STRICT));
+    }
+
+    @Test
+    void anonymousDetailAndListExposeTheLogoWhenThereIsOne() throws Exception {
+        Company company = company("Alpha", "alpha@example.test");
+        company.setLogoUrl("https://cdn.example.test/alpha.png");
+        companies.save(company);
+
+        mvc.perform(get("/api/companies/available/{id}", company.getId()))
+                .andExpect(status().isOk())
+                .andExpect(content().json("""
+                        {"id": %d, "name": "Alpha", "logoUrl": "https://cdn.example.test/alpha.png", "category": null}
+                        """.formatted(company.getId()), JsonCompareMode.STRICT));
+        mvc.perform(get("/api/companies/available"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].logoUrl").value("https://cdn.example.test/alpha.png"));
+    }
+
+    @Test
+    void anonymousDetailAndListExposeTheCategoryWhenThereIsOne() throws Exception {
+        Company company = company("Alpha", "alpha@example.test");
+        company.setCategory(CompanyCategory.STARTUP);
+        companies.save(company);
+
+        mvc.perform(get("/api/companies/available/{id}", company.getId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.category").value("STARTUP"));
+        mvc.perform(get("/api/companies/available"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].category").value("STARTUP"));
     }
 
     @Test

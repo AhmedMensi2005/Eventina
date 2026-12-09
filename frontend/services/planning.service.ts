@@ -17,6 +17,11 @@ function scheduleUrl(eventId: number) {
 }
 
 export const planningService = {
+  // Published public events: open to visitors who are not signed in.
+  async getPublicSchedule(eventId: number, signal?: AbortSignal) {
+    return (await api.get<ScheduleItem[]>(`/api/events/available/${eventId}/schedule`, { signal })).data;
+  },
+
   async getSchedule(eventId: number, signal?: AbortSignal) {
     return (await api.get<ScheduleItem[]>(scheduleUrl(eventId), { signal })).data;
   },
