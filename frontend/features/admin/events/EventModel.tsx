@@ -12,9 +12,11 @@ type EventModelProps = {
   onClose: () => void;
   onSubmit: (eventData: Omit<Event, "id">) => void | Promise<void>;
   isSubmitting?: boolean;
+  /** When provided, the modal edits this event instead of creating a new one. */
+  initialEvent?: Event;
 };
 
-// Retourne la date locale au format YYYY-MM-DD.
+// Returns the local date as YYYY-MM-DD.
 const getLocalDateString = (): string => {
   const now = new Date();
   const year = now.getFullYear();
@@ -34,43 +36,67 @@ const isDateTimeBefore = (
   return `${date1}T${time1}` < `${date2}T${time2}`;
 };
 
+const CATEGORIES = [
+  "Technology",
+  "Training",
+  "Business",
+  "Culture",
+  "Sport",
+  "Other",
+];
+
+const toDatePart = (value?: string | null): string =>
+  value ? value.slice(0, 10) : "";
+
+const toTimePart = (value?: string | null): string =>
+  value ? value.slice(11, 16) : "";
+
+function buildFormState(event?: Event) {
+  const objectives = event?.objectives ?? [];
+
+  return {
+    title: event?.title ?? "",
+    description: event?.description ?? "",
+    whyMeet: event?.whyMeet ?? "",
+
+    objectives: [0, 1, 2].map((index) => ({
+      title: objectives[index]?.title ?? "",
+      description: objectives[index]?.description ?? "",
+    })),
+
+    categorie: event?.categorie ?? "",
+    location: event?.location ?? "",
+    imageUrl: event?.imageUrl || "/images/eventina-logo.svg",
+
+    // Dates and times are edited separately for a simpler selection.
+    startsDate: toDatePart(event?.startsAt),
+    startsTime: toTimePart(event?.startsAt),
+    endsDate: toDatePart(event?.endsAt),
+    endsTime: toTimePart(event?.endsAt),
+
+    capacity: String(event?.capacity ?? 30),
+    status: (event?.status ?? "DRAFT") as EventStatus,
+    privacy: (event?.privacy ?? "PUBLIC") as Event["privacy"],
+  };
+}
+
 export default function EventModel({
   onClose,
   onSubmit,
   isSubmitting = false,
+  initialEvent,
 }: EventModelProps) {
+  const isEditing = Boolean(initialEvent);
   const [step, setStep] = useState(1);
   const [error, setError] = useState("");
 
-  const [formData, setFormData] = useState({
-    title: "",
-    description: "",
-    whyMeet: "",
-
-    objectives: [
-      { title: "", description: "" },
-      { title: "", description: "" },
-      { title: "", description: "" },
-    ],
-
-    categorie: "",
-    location: "",
-    imageUrl: "/images/event-cover.jpg",
-
-    // Dates et heures séparées pour une sélection plus simple.
-    startsDate: "",
-    startsTime: "",
-    endsDate: "",
-    endsTime: "",
-
-    capacity: "30",
-    status: "DRAFT" as EventStatus,
-    privacy: "PUBLIC" as Event["privacy"],
-  });
+  const [formData, setFormData] = useState(() =>
+    buildFormState(initialEvent)
+  );
 
   const today = getLocalDateString();
 
-  // Mise à jour des objectifs.
+  // Update objectives.
   const handleObjectiveChange = (
     index: number,
     field: "title" | "description",
@@ -88,7 +114,7 @@ export default function EventModel({
     if (error) setError("");
   };
 
-  // Mise à jour des champs classiques.
+  // Update regular fields.
   const handleChange = (
     e: ChangeEvent<
       HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
@@ -104,7 +130,7 @@ export default function EventModel({
     if (error) setError("");
   };
 
-  // Mise à jour de la date de début.
+  // Update the start date.
   const handleStartDateChange = (value: string) => {
     setFormData((previous) => {
       const updated = {
@@ -134,7 +160,7 @@ export default function EventModel({
     setError("");
   };
 
-  // Mise à jour de l'heure de début.
+  // Update the start time.
   const handleStartTimeChange = (value: string) => {
     setFormData((previous) => {
       const updated = {
@@ -163,7 +189,7 @@ export default function EventModel({
     setError("");
   };
 
-  // Mise à jour de la date de fin.
+  // Update the end date.
   const handleEndDateChange = (value: string) => {
     setFormData((previous) => ({
       ...previous,
@@ -182,13 +208,13 @@ export default function EventModel({
     if (!file) return;
 
     if (!file.type.startsWith("image/")) {
-      setError("Veuillez sélectionner une image valide.");
+      setError("Please select a valid image.");
       event.target.value = "";
       return;
     }
 
     if (file.size > 2 * 1024 * 1024) {
-      setError("L'image ne doit pas dépasser 2 Mo.");
+      setError("The image must not exceed 2 MB.");
       event.target.value = "";
       return;
     }
@@ -207,7 +233,7 @@ export default function EventModel({
     };
 
     reader.onerror = () => {
-      setError("Impossible de lire cette image.");
+      setError("This image could not be read.");
     };
 
     reader.readAsDataURL(file);
@@ -229,12 +255,12 @@ export default function EventModel({
     } = formData;
 
     if (!startsDate || !startsTime || !endsDate || !endsTime) {
-      setError("Veuillez choisir les dates et les horaires de début et de fin.");
+      setError("Please choose the start and end dates and times.");
       return false;
     }
 
     if (startsDate < today) {
-      setError("La date de début ne peut pas être dans le passé.");
+      setError("The start date cannot be in the past.");
       return false;
     }
 
@@ -245,7 +271,7 @@ export default function EventModel({
           new Date().getMinutes()
         ).padStart(2, "0")}`
     ) {
-      setError("L'heure de début doit être ultérieure à l'heure actuelle.");
+      setError("The start time must be later than the current time.");
       return false;
     }
 
@@ -258,14 +284,14 @@ export default function EventModel({
       ) ||
       (endsDate === startsDate && endsTime === startsTime)
     ) {
-      setError("La date et l'heure de fin doivent être après le début.");
+      setError("The end date and time must be after the start.");
       return false;
     }
 
     return true;
   };
 
-  // Passer à l'étape suivante.
+  // Go to the next step.
   const goToNextStep = () => {
     setError("");
 
@@ -277,7 +303,7 @@ export default function EventModel({
         !formData.location.trim()
       ) {
         setError(
-          "Complétez les informations obligatoires avant de continuer."
+          "Complete the required information before continuing."
         );
         return;
       }
@@ -290,7 +316,7 @@ export default function EventModel({
     setStep((current) => Math.min(3, current + 1));
   };
 
-  // Retour à l'étape précédente.
+  // Go back to the previous step.
   const goToPreviousStep = () => {
     setError("");
     setStep((current) => Math.max(1, current - 1));
@@ -309,7 +335,7 @@ export default function EventModel({
       !formData.categorie.trim() ||
       !formData.location.trim()
     ) {
-      setError("Veuillez remplir tous les champs obligatoires.");
+      setError("Please fill in all required fields.");
       setStep(1);
       return;
     }
@@ -322,7 +348,7 @@ export default function EventModel({
     const capacity = Number(formData.capacity);
 
     if (!Number.isInteger(capacity) || capacity <= 0) {
-      setError("La capacité doit être un entier supérieur à zéro.");
+      setError("Capacity must be an integer greater than zero.");
       return;
     }
 
@@ -350,7 +376,7 @@ export default function EventModel({
 
       categorie: formData.categorie,
       location: formData.location.trim(),
-      imageUrl: formData.imageUrl || "/images/event-cover.jpg",
+      imageUrl: formData.imageUrl || "/images/eventina-logo.svg",
 
       startsAt,
       endsAt,
@@ -392,19 +418,19 @@ export default function EventModel({
         setError(serverMessage);
       } else if (status === 401) {
         setError(
-          "Votre session a expiré. Reconnectez-vous puis réessayez."
+          "Your session has expired. Sign in again and retry."
         );
       } else if (status === 403) {
         setError(
-          "Vous n'avez pas l'autorisation de créer un événement."
+          "You are not allowed to save this event."
         );
       } else if (!(err as { response?: unknown })?.response) {
         setError(
-          "Impossible de joindre le serveur. Vérifiez qu'il est démarré."
+          "Unable to reach the server. Make sure it is running."
         );
       } else {
         setError(
-          "La création a échoué. Vérifiez les informations puis réessayez."
+          "Saving the event failed. Check the information and try again."
         );
       }
     }
@@ -430,23 +456,23 @@ export default function EventModel({
         <div className={styles.modalHeader}>
           <div>
             <p className={styles.eyebrow}>
-              Espace événementiel
+              Event management
             </p>
 
             <h2
               id="event-modal-title"
               className={styles.title}
             >
-              Créer un événement
+              {isEditing ? "Edit event" : "Create an event"}
             </h2>
 
             <p className={styles.subtitle}>
-              Étape {step} sur 3 ·{" "}
+              Step {step} of 3 ·{" "}
               {step === 1
-                ? "Votre événement"
+                ? "Your event"
                 : step === 2
-                  ? "Date et horaires"
-                  : "Derniers détails"}
+                  ? "Dates and times"
+                  : "Final details"}
             </p>
           </div>
 
@@ -455,7 +481,7 @@ export default function EventModel({
             className={styles.closeButton}
             onClick={handleClose}
             disabled={isSubmitting}
-            aria-label="Fermer"
+            aria-label="Close"
           >
             ×
           </button>
@@ -464,7 +490,7 @@ export default function EventModel({
         {/* Barre de progression */}
         <div
           className={styles.progressTrack}
-          aria-label={`Étape ${step} sur 3`}
+          aria-label={`Step ${step} of 3`}
         >
           <span
             style={{
@@ -481,7 +507,7 @@ export default function EventModel({
               <>
                 <div className={styles.field}>
                   <label htmlFor="title">
-                    Titre de l&apos;événement *
+                    Event title *
                   </label>
 
                   <input
@@ -490,7 +516,7 @@ export default function EventModel({
                     name="title"
                     value={formData.title}
                     onChange={handleChange}
-                    placeholder="Ex : Conférence Tech 2026"
+                    placeholder="e.g. Tech Conference 2026"
                     maxLength={150}
                     required
                     disabled={isSubmitting}
@@ -507,7 +533,7 @@ export default function EventModel({
                     name="description"
                     value={formData.description}
                     onChange={handleChange}
-                    placeholder="Décrivez votre événement..."
+                    placeholder="Describe your event..."
                     rows={3}
                     required
                     disabled={isSubmitting}
@@ -516,7 +542,7 @@ export default function EventModel({
 
                 <div className={styles.field}>
                   <label htmlFor="whyMeet">
-                    Pourquoi organiser cette rencontre ?
+                    Why organize this meetup?
                   </label>
 
                   <textarea
@@ -524,7 +550,7 @@ export default function EventModel({
                     name="whyMeet"
                     value={formData.whyMeet}
                     onChange={handleChange}
-                    placeholder="Expliquez le sens et la raison de cette rencontre..."
+                    placeholder="Explain the purpose of this meetup..."
                     rows={3}
                     disabled={isSubmitting}
                   />
@@ -533,7 +559,7 @@ export default function EventModel({
                 {/* Objectifs */}
                 <div className={styles.field}>
                   <label>
-                    Objectifs de l&apos;événement (jusqu&apos;à 3)
+                    Event objectives (up to 3)
                   </label>
 
                   {formData.objectives.map(
@@ -543,7 +569,7 @@ export default function EventModel({
                         key={index}
                       >
                         <strong>
-                          Objectif {index + 1}
+                          Objective {index + 1}
                         </strong>
 
                         <input
@@ -556,7 +582,7 @@ export default function EventModel({
                               event.target.value
                             )
                           }
-                          placeholder="Titre de l'objectif"
+                          placeholder="Objective title"
                           maxLength={150}
                           disabled={isSubmitting}
                         />
@@ -570,7 +596,7 @@ export default function EventModel({
                               event.target.value
                             )
                           }
-                          placeholder="Décrivez cet objectif..."
+                          placeholder="Describe this objective..."
                           rows={2}
                           disabled={isSubmitting}
                         />
@@ -579,14 +605,14 @@ export default function EventModel({
                   )}
 
                   <small>
-                    Les objectifs laissés entièrement vides ne seront pas enregistrés.
+                    Objectives left completely empty will not be saved.
                   </small>
                 </div>
 
-                {/* Image de couverture */}
+                {/* Cover image */}
                 <div className={styles.field}>
                   <label htmlFor="event-image">
-                    Image de couverture
+                    Cover image
                   </label>
 
                   <label
@@ -598,9 +624,9 @@ export default function EventModel({
                     </span>
 
                     <span>
-                      <strong>Choisir une photo</strong>
+                      <strong>Choose a photo</strong>
                       <small>
-                        PNG, JPG ou WebP · 2 Mo maximum
+                        PNG, JPG or WebP · 2 MB max
                       </small>
                     </span>
                   </label>
@@ -618,10 +644,10 @@ export default function EventModel({
                     <div className={styles.imagePreview}>
                       <img
                         src={formData.imageUrl}
-                        alt="Aperçu de la couverture"
+                        alt="Cover preview"
                       />
 
-                      <span>Image sélectionnée</span>
+                      <span>Selected image</span>
                     </div>
                   )}
                 </div>
@@ -630,7 +656,7 @@ export default function EventModel({
                 <div className={styles.formGrid}>
                   <div className={styles.field}>
                     <label htmlFor="categorie">
-                      Catégorie *
+                      Category *
                     </label>
 
                     <select
@@ -642,14 +668,14 @@ export default function EventModel({
                       disabled={isSubmitting}
                     >
                       <option value="">
-                        Choisir une catégorie
+                        Choose a category
                       </option>
 
                       <option value="Technologie">
-                        Technologie
+                        Technology
                       </option>
                       <option value="Formation">
-                        Formation
+                        Training
                       </option>
                       <option value="Business">
                         Business
@@ -660,15 +686,27 @@ export default function EventModel({
                       <option value="Sport">
                         Sport
                       </option>
+                      <option value="Bien-être">
+                        Wellness
+                      </option>
+                      <option value="Entrepreneuriat">
+                        Entrepreneurship
+                      </option>
+                      <option value="Arts">
+                        Arts
+                      </option>
+                      <option value="Design">
+                        Design
+                      </option>
                       <option value="Autre">
-                        Autre
+                        Other
                       </option>
                     </select>
                   </div>
 
                   <div className={styles.field}>
                     <label htmlFor="location">
-                      Lieu *
+                      Location *
                     </label>
 
                     <input
@@ -677,7 +715,7 @@ export default function EventModel({
                       name="location"
                       value={formData.location}
                       onChange={handleChange}
-                      placeholder="Ex : Tunis"
+                      placeholder="e.g. Tunis"
                       required
                       disabled={isSubmitting}
                     />
@@ -699,11 +737,11 @@ export default function EventModel({
 
                   <div>
                     <strong>
-                      Quand aura lieu votre événement ?
+                      When will your event take place?
                     </strong>
 
                     <span>
-                      Sélectionnez la date et l&apos;heure de début et de fin.
+                      Select the start and end date and time.
                     </span>
                   </div>
                 </div>
@@ -712,7 +750,7 @@ export default function EventModel({
                   {/* Début */}
                   <div className={styles.field}>
                     <label htmlFor="startsDate">
-                      Date de début *
+                      Start date *
                     </label>
 
                     <input
@@ -729,7 +767,7 @@ export default function EventModel({
                     />
 
                     <label htmlFor="startsTime">
-                      Heure de début *
+                      Start time *
                     </label>
 
                     <input
@@ -748,7 +786,7 @@ export default function EventModel({
                   {/* Fin */}
                   <div className={styles.field}>
                     <label htmlFor="endsDate">
-                      Date de fin *
+                      End date *
                     </label>
 
                     <input
@@ -765,7 +803,7 @@ export default function EventModel({
                     />
 
                     <label htmlFor="endsTime">
-                      Heure de fin *
+                      End time *
                     </label>
 
                     <input
@@ -790,20 +828,20 @@ export default function EventModel({
                   formData.endsDate) && (
                   <div className={styles.dateSummary}>
                     <strong>
-                      Récapitulatif des horaires
+                      Schedule summary
                     </strong>
 
                     <p>
-                      Début :{" "}
-                      {formData.startsDate || "Date non choisie"}
-                      {" à "}
+                      Start:{" "}
+                      {formData.startsDate || "Date not selected"}
+                      {" at "}
                       {formData.startsTime || "--:--"}
                     </p>
 
                     <p>
-                      Fin :{" "}
-                      {formData.endsDate || "Date non choisie"}
-                      {" à "}
+                      End:{" "}
+                      {formData.endsDate || "Date not selected"}
+                      {" at "}
                       {formData.endsTime || "--:--"}
                     </p>
                   </div>
@@ -817,7 +855,7 @@ export default function EventModel({
                 <div className={styles.formGrid}>
                   <div className={styles.field}>
                     <label htmlFor="capacity">
-                      Capacité *
+                      Capacity *
                     </label>
 
                     <input
@@ -835,7 +873,7 @@ export default function EventModel({
 
                   <div className={styles.field}>
                     <label htmlFor="status">
-                      Statut
+                      Status
                     </label>
 
                     <select
@@ -846,20 +884,20 @@ export default function EventModel({
                       disabled={isSubmitting}
                     >
                       <option value="DRAFT">
-                        Brouillon
+                        Draft
                       </option>
 
                       <option value="PUBLISHED">
-                        Publié
+                        Published
                       </option>
                     </select>
                   </div>
                 </div>
 
-                {/* Confidentialité */}
+                {/* Privacy */}
                 <div className={styles.field}>
                   <label htmlFor="privacy">
-                    Confidentialité
+                    Privacy
                   </label>
 
                   <select
@@ -874,7 +912,7 @@ export default function EventModel({
                     </option>
 
                     <option value="PRIVATE">
-                      Privé
+                      Private
                     </option>
                   </select>
                 </div>
@@ -901,7 +939,7 @@ export default function EventModel({
                 onClick={goToPreviousStep}
                 disabled={isSubmitting}
               >
-                Retour
+                Back
               </button>
             )}
 
@@ -912,7 +950,7 @@ export default function EventModel({
                 onClick={handleClose}
                 disabled={isSubmitting}
               >
-                Annuler
+                Cancel
               </button>
             )}
 
@@ -924,7 +962,7 @@ export default function EventModel({
                 onClick={goToNextStep}
                 disabled={isSubmitting}
               >
-                Continuer{" "}
+                Continue{" "}
                 <span aria-hidden="true">→</span>
               </button>
             ) : (
@@ -935,8 +973,10 @@ export default function EventModel({
                 disabled={isSubmitting}
               >
                 {isSubmitting
-                  ? "Enregistrement..."
-                  : "Créer l'événement"}
+                  ? "Saving..."
+                  : isEditing
+                    ? "Save changes"
+                    : "Create event"}
               </button>
             )}
           </div>

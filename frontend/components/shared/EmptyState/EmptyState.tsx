@@ -2,6 +2,7 @@ type EmptyStateProps = {
   title?: string;
   description?: string;
   onReset?: () => void;
+  resetLabel?: string;
 };
 
 import styles from "./EmptyState.module.css";
@@ -10,6 +11,7 @@ export default function EmptyState({
   title = "Aucun événement trouvé",
   description = "Essayez un autre mot-clé ou réinitialisez vos filtres pour découvrir de nouvelles rencontres.",
   onReset,
+  resetLabel = "Réinitialiser les filtres",
 }: EmptyStateProps) {
   return (
     <div className={styles.container}>
@@ -45,7 +47,7 @@ export default function EmptyState({
           className={styles.resetButton}
           onClick={onReset}
         >
-          Réinitialiser les filtres
+          {resetLabel}
         </button>
       )}
     </div>

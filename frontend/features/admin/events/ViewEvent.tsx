@@ -9,10 +9,10 @@ type ViewEventProps = {
 export default function ViewEvent({ eventId }: ViewEventProps) {
   return (
     <Link
-      href={`/admin/events/${eventId}/planning`}
+      href={`/admin/events/${eventId}/contexte`}
       className={styles.viewButton}
     >
-      Voir l&apos;événement
+      View event
     </Link>
   );
 }

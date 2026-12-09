@@ -45,12 +45,16 @@ export default function Login() {
       });
 
       const returnTo = new URLSearchParams(window.location.search).get("returnTo");
-      // Only ticket paths can override the role-based post-login destination.
-      router.push(returnTo && /^\/ticket\/[A-Za-z0-9_-]{1,2048}$/.test(returnTo)
-        ? returnTo
-        : session.user.role === "PARTICIPANT"
-          ? "/events"
-          : "/admin/events");
+      // Role-based destination, except for a valid ticket return path.
+      if (returnTo && /^\/ticket\/[A-Za-z0-9_-]{1,2048}$/.test(returnTo)) {
+        router.push(returnTo);
+      } else if (session.user.role === "PARTICIPANT") {
+        router.push("/events");
+      } else if (session.user.role === "ADMIN") {
+        router.push("/admin");
+      } else {
+        router.push("/admin/events");
+      }
 
     } catch (err: unknown) {
       const response = isAxiosError(err) ? err.response : undefined;

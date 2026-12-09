@@ -1,17 +1,21 @@
 
-
 import type { Event, EventStatus } from "@/types/event";
+import { formatEventCategory } from "@/types/event";
 import styles from "./EventCard.module.css";
 import ViewEvent from "./ViewEvent";
+import EditEvent from "./EditEvent";
 
 type EventCardProps = {
   event: Event;
+  /** Only admins and managers may edit an event. */
+  canManage?: boolean;
+  onEventUpdated: (event: Event) => void;
 };
 
 const statusLabels: Record<EventStatus, string> = {
-  DRAFT: "Brouillon",
-  PUBLISHED: "Publié",
-  CANCELLED: "Annulé",
+  DRAFT: "Draft",
+  PUBLISHED: "Published",
+  CANCELLED: "Cancelled",
 };
 
 const statusClasses: Record<EventStatus, string> = {
@@ -20,7 +24,11 @@ const statusClasses: Record<EventStatus, string> = {
   CANCELLED: styles.cancelled,
 };
 
-export default function EventCard({ event }: EventCardProps) {
+export default function EventCard({
+  event,
+  canManage = false,
+  onEventUpdated,
+}: EventCardProps) {
   const startDate = new Date(event.startsAt);
   const endDate = new Date(event.endsAt);
 
@@ -28,23 +36,27 @@ export default function EventCard({ event }: EventCardProps) {
     !Number.isNaN(startDate.getTime()) &&
     !Number.isNaN(endDate.getTime());
 
+  // Editing is only possible while the event has not started yet.
+  const hasStarted = isValidDate && startDate.getTime() <= Date.now();
+  const canEdit = canManage && isValidDate && !hasStarted;
+
   const formattedDate = isValidDate
-    ? startDate.toLocaleDateString("fr-FR", {
+    ? startDate.toLocaleDateString("en-GB", {
         day: "2-digit",
         month: "long",
         year: "numeric",
       })
-    : "Date indisponible";
+    : "Date unavailable";
 
   const formattedStartTime = isValidDate
-    ? startDate.toLocaleTimeString("fr-FR", {
+    ? startDate.toLocaleTimeString("en-GB", {
         hour: "2-digit",
         minute: "2-digit",
       })
     : "";
 
   const formattedEndTime = isValidDate
-    ? endDate.toLocaleTimeString("fr-FR", {
+    ? endDate.toLocaleTimeString("en-GB", {
         hour: "2-digit",
         minute: "2-digit",
       })
@@ -52,11 +64,11 @@ export default function EventCard({ event }: EventCardProps) {
 
   return (
     <article className={styles.card}>
-      {/* Image et informations superposées */}
+      {/* Cover image and overlaid information */}
       <div
         className={styles.cover}
         style={{
-          backgroundImage: `linear-gradient(rgba(37, 21, 28, 0.2), rgba(37, 21, 28, 0.2)), url("${event.imageUrl || "/images/event-cover.jpg"}")`,
+          backgroundImage: `linear-gradient(rgba(37, 21, 28, 0.2), rgba(37, 21, 28, 0.2)), url("${event.imageUrl || "/images/eventina-logo.svg"}")`,
         }}
       >
         <div className={styles.coverOverlay}>
@@ -76,20 +88,20 @@ export default function EventCard({ event }: EventCardProps) {
         </div>
 
         <span className={styles.participants}>
-          ♙ {event.capacity} places
+          ♙ {event.capacity} seats
         </span>
       </div>
 
-      {/* Informations de l'événement */}
+      {/* Event information */}
       <div className={styles.content}>
         <div className={styles.infoRow}>
           <span className={styles.icon}>⌖</span>
-          <span>{event.location}</span>
+          <span>{event.location || "Location to be announced"}</span>
         </div>
 
         <div className={styles.infoRow}>
           <span className={styles.icon}>◎</span>
-          <span>{event.categorie}</span>
+          <span>{formatEventCategory(event.categorie)}</span>
 
           <span
             className={`${styles.status} ${statusClasses[event.status]}`}
@@ -98,8 +110,18 @@ export default function EventCard({ event }: EventCardProps) {
           </span>
         </div>
 
-        {/* Bouton Voir l'événement */}
-        <ViewEvent eventId={event.id} />
+        <div className={styles.infoRow}>
+          <span className={styles.icon}>◈</span>
+          <span>{event.companyName?.trim() || "Eventina"}</span>
+        </div>
+
+        <div className={styles.actions}>
+          <ViewEvent eventId={event.id} />
+
+          {canEdit && (
+            <EditEvent event={event} onEventUpdated={onEventUpdated} />
+          )}
+        </div>
       </div>
     </article>
   );

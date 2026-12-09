@@ -1,0 +1,38 @@
+
+.editButton {
+  flex: 0 0 auto;
+  min-height: 34px;
+  padding: 0 12px;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  border: 1px solid var(--color-highlight);
+  border-radius: var(--radius-control);
+
+  background-color: transparent;
+  color: var(--color-highlight);
+
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+
+  cursor: pointer;
+  white-space: nowrap;
+
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.editButton:hover {
+  background-color: var(--color-highlight);
+  color: var(--color-surface);
+}
+
+.editButton:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
