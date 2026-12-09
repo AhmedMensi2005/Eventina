@@ -68,13 +68,12 @@ services:
       dockerfile: Dockerfile
       args:
         NEXT_PUBLIC_API_URL: /api/backend
+        BACKEND_URL: http://backend:8080
 
-    command: ["npm", "run", "dev", "--", "--webpack", "--hostname", "0.0.0.0"]
     container_name: Eventina-frontend
     restart: always
 
     environment:
-      WATCHPACK_POLLING: "true"
       NEXT_PUBLIC_API_URL: /api/backend
       BACKEND_URL: http://backend:8080
       NEXT_PUBLIC_TICKET_USE_MOCKS: "false"
@@ -82,11 +81,6 @@ services:
 
     ports:
       - "3000:3000"
-
-    volumes:
-      - ./frontend:/app
-      - /app/node_modules
-      - /app/.next
 
     depends_on:
       - backend

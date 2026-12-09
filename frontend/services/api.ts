@@ -1,7 +1,8 @@
 import axios from "axios";
 
 const api = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_URL,
+  // Service paths already contain /api. Keep the Docker proxy prefix (/api/backend).
+  baseURL: process.env.NEXT_PUBLIC_API_URL?.replace(/\/api\/?$/, ""),
   headers: {
     "Content-Type": "application/json",
   },
