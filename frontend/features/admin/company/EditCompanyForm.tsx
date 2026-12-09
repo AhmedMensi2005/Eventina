@@ -1,5 +1,6 @@
 "use client";
 
+import PhotoControls from "../../images/PhotoControls";
 import CompanyField from "./CompanyField";
 import CompanySelectField from "./CompanySelectField";
 import { COMPANY_CATEGORIES } from "./companyCategories";
@@ -9,11 +10,14 @@ import styles from "./CompanyProfile.module.css";
 
 type Props = {
   initial: CompanyDetails;
+  hasLogo: boolean;
+  onUploadLogo: (file: File) => Promise<void>;
+  onRemoveLogo: () => Promise<void>;
   onSave: (details: CompanyDetails) => Promise<void>;
   onClose: () => void;
 };
 
-export default function EditCompanyForm({ initial, onSave, onClose }: Props) {
+export default function EditCompanyForm({ initial, hasLogo, onUploadLogo, onRemoveLogo, onSave, onClose }: Props) {
   const { values, errors, failure, saving, change, submit } = useCompanyForm({ initial, onSave, onDone: onClose });
 
   return (
@@ -25,7 +29,10 @@ export default function EditCompanyForm({ initial, onSave, onClose }: Props) {
       <div className={styles.fields}>
         <CompanyField id="company-name" label="Company name" value={values.name} error={errors.name} onChange={(value) => change("name", value)} autoFocus />
         <CompanyField id="company-email" label="Contact email" type="email" value={values.email} error={errors.email} onChange={(value) => change("email", value)} />
-        <CompanyField id="company-logo" label="Logo (URL)" type="url" value={values.logoUrl ?? ""} error={errors.logoUrl} onChange={(value) => change("logoUrl", value)} />
+        <div className={styles.field}>
+          <span className={styles.muted}>Logo</span>
+          <PhotoControls hasPhoto={hasLogo} noun="logo" onUpload={onUploadLogo} onRemove={onRemoveLogo} />
+        </div>
         <CompanySelectField id="company-category" label="Category" value={values.category ?? ""} options={COMPANY_CATEGORIES} emptyLabel="Not set" error={errors.category} onChange={(value) => change("category", value)} />
       </div>
       {failure && <p className={styles.error} role="alert">{failure}</p>}

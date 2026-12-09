@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { validateCompany } from "../features/admin/company/companyForm";
+import { trimDetails, validateCompany } from "../features/admin/company/companyForm";
 import { COMPANY_CATEGORIES, categoryLabel } from "../features/admin/company/companyCategories";
 import {
   BANNER_TONES,
@@ -109,16 +109,8 @@ test("company category form: optional, only the four values are accepted", () =>
   assert.deepEqual(validateCompany({ ...base, category: "SCHOOL" }), { category: "Choose a category from the list" });
 });
 
-test("company logo form: empty is allowed, only http and https addresses are accepted", () => {
+test("company form: the logo is no longer part of the details", () => {
   const base = { name: "Acme", email: "a@acme.test" };
+  assert.deepEqual(trimDetails({ ...base, category: " CLUB " }), { ...base, category: "CLUB" });
   assert.deepEqual(validateCompany(base), {});
-  assert.deepEqual(validateCompany({ ...base, logoUrl: "   " }), {});
-  assert.deepEqual(validateCompany({ ...base, logoUrl: " HTTPS://cdn.test/a.png " }), {});
-  assert.deepEqual(validateCompany({ ...base, logoUrl: "http://cdn.test/a.png" }), {});
-  for (const logoUrl of ["javascript:alert(1)", "data:image/png;base64,AA", "ftp://x.test/a.png", "cdn.test/a.png", "https://a b"]) {
-    assert.deepEqual(validateCompany({ ...base, logoUrl }),
-      { logoUrl: "L’adresse du logo doit commencer par http:// ou https://" }, logoUrl);
-  }
-  assert.deepEqual(validateCompany({ ...base, logoUrl: `https://x.test/${"a".repeat(2048)}` }),
-    { logoUrl: "L’adresse du logo doit contenir au plus 2048 caractères" });
 });

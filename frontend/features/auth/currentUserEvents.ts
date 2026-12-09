@@ -1,15 +1,23 @@
 // Tells the parts of the page that show the signed-in person that their details changed.
 const EVENT = "eventina:current-user-changed";
 
-export type CurrentUserChanges = { firstName: string; lastName: string; email: string; emailVerified: boolean };
+export type CurrentUserChanges = {
+  firstName: string;
+  lastName: string;
+  email: string;
+  emailVerified: boolean;
+  // The address of the profile picture; null once it is removed.
+  avatarUrl: string | null;
+};
 
-export function announceCurrentUserChanged(changes: CurrentUserChanges) {
-  window.dispatchEvent(new CustomEvent<CurrentUserChanges>(EVENT, { detail: changes }));
+// Only the details that changed need to be given.
+export function announceCurrentUserChanged(changes: Partial<CurrentUserChanges>) {
+  window.dispatchEvent(new CustomEvent<Partial<CurrentUserChanges>>(EVENT, { detail: changes }));
 }
 
 // Returns the function that stops listening.
-export function onCurrentUserChanged(listener: (changes: CurrentUserChanges) => void) {
-  const handle = (event: Event) => listener((event as CustomEvent<CurrentUserChanges>).detail);
+export function onCurrentUserChanged(listener: (changes: Partial<CurrentUserChanges>) => void) {
+  const handle = (event: Event) => listener((event as CustomEvent<Partial<CurrentUserChanges>>).detail);
   window.addEventListener(EVENT, handle);
   return () => window.removeEventListener(EVENT, handle);
 }

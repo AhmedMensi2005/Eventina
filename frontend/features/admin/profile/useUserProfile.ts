@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { announceCurrentUserChanged } from "@/features/auth/currentUserEvents";
+import { removeAvatar, uploadAvatar } from "@/services/image.service";
 import { getUserProfile, updateUserProfile } from "@/services/profile.service";
 import { loadErrorMessage } from "../company/companyProfileError";
 import type { ProfileDetails, UserProfileData } from "./userProfile.types";
@@ -40,5 +41,19 @@ export function useUserProfile() {
     });
   }
 
-  return { data, error, retry, save };
+  // The profile and the navbar show the new picture at once.
+  async function setPhoto(avatarUrl: string | null) {
+    setData((current) => (current ? { ...current, avatarUrl } : current));
+    announceCurrentUserChanged({ avatarUrl });
+  }
+
+  async function changePhoto(file: File) {
+    await setPhoto(await uploadAvatar(file));
+  }
+
+  async function removePhoto() {
+    await setPhoto(await removeAvatar());
+  }
+
+  return { data, error, retry, save, changePhoto, removePhoto };
 }

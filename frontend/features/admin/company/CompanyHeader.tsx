@@ -1,3 +1,4 @@
+import Avatar from "../../images/Avatar";
 import { categoryLabel } from "./companyCategories";
 import { avatarLetter, countLabel } from "./companyProfileData";
 import type { CompanyProfileData } from "./companyProfile.types";
@@ -8,7 +9,7 @@ type Props = { profile: CompanyProfileData; onEdit: () => void };
 export default function CompanyHeader({ profile, onEdit }: Props) {
   return (
     <header className={`${styles.card} ${styles.hero}`}>
-      <span className={styles.letter} aria-hidden="true">{avatarLetter(profile.name)}</span>
+      <Avatar src={profile.logoUrl} fallback={avatarLetter(profile.name)} className={styles.letter} fit="contain" />
       <div className={styles.identity}>
         <h1 className={styles.title}>{profile.name}</h1>
         <span className={styles.muted}>{profile.email ?? "No contact email"}</span>

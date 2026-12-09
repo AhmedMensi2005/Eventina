@@ -27,6 +27,7 @@ export interface UserResponse {
   role: UserRole;
   active: boolean;
   emailVerified: boolean;
+  avatarUrl?: string | null;
 }
 
 export interface AuthResponse {

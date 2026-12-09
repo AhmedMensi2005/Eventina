@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { getCompanyProfile, updateCompanyProfile } from "@/services/company.service";
+import { getCompanyProfile, removeCompanyLogo, updateCompanyProfile, uploadCompanyLogo } from "@/services/company.service";
 import type { CompanyDetails, CompanyProfileData } from "./companyProfile.types";
 import { loadErrorMessage } from "./companyProfileError";
 
@@ -32,5 +32,14 @@ export function useCompanyProfile() {
     setData(await updateCompanyProfile(details));
   }
 
-  return { data, error, retry, save };
+  // The answer is the whole profile, so the header shows the new logo at once.
+  async function changeLogo(file: File) {
+    setData(await uploadCompanyLogo(file));
+  }
+
+  async function removeLogo() {
+    setData(await removeCompanyLogo());
+  }
+
+  return { data, error, retry, save, changeLogo, removeLogo };
 }

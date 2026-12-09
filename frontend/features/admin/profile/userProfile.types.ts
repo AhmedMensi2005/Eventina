@@ -13,6 +13,8 @@ export type UserProfileData = {
   emailVerified: boolean;
   createdAt: string;
   events: number;
+  // Address of the profile picture; empty when there is none.
+  avatarUrl?: string | null;
 };
 
 export type ProfileDetails = { firstName: string; lastName: string; email: string };

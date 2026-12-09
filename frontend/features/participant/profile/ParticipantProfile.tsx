@@ -14,7 +14,7 @@ import styles from "./ParticipantProfile.module.css";
 
 export default function ParticipantProfile() {
   const allowed = useParticipantGuard();
-  const { data, error, retry, save } = useUserProfile();
+  const { data, error, retry, save, changePhoto, removePhoto } = useUserProfile();
   const { registrations, failed, retry: retryRegistrations } = useMyRegistrations(allowed);
   const [editing, setEditing] = useState(false);
   const page = `${shared.page} ${styles.page}`;
@@ -36,7 +36,7 @@ export default function ParticipantProfile() {
 
   return (
     <main className={page}>
-      <ParticipantProfileHeader profile={data} onEdit={() => setEditing(true)} />
+      <ParticipantProfileHeader profile={data} onEdit={() => setEditing(true)} onChangePhoto={changePhoto} onRemovePhoto={removePhoto} />
       {editing && (
         <EditProfileForm
           initial={{ firstName: data.firstName, lastName: data.lastName, email: data.email }}

@@ -11,7 +11,7 @@ import CompanyEventsCard from "./CompanyEventsCard";
 import styles from "./CompanyProfile.module.css";
 
 export default function CompanyProfile() {
-  const { data, error, retry, save } = useCompanyProfile();
+  const { data, error, retry, save, changeLogo, removeLogo } = useCompanyProfile();
   const [editing, setEditing] = useState(false);
 
   if (!data) {
@@ -34,7 +34,10 @@ export default function CompanyProfile() {
       <CompanyHeader profile={data} onEdit={() => setEditing(true)} />
       {data.canEdit && editing && (
         <EditCompanyForm
-          initial={{ name: data.name, email: data.email ?? "", logoUrl: data.logoUrl ?? "", category: data.category ?? "" }}
+          initial={{ name: data.name, email: data.email ?? "", category: data.category ?? "" }}
+          hasLogo={Boolean(data.logoUrl)}
+          onUploadLogo={changeLogo}
+          onRemoveLogo={removeLogo}
           onSave={save}
           onClose={() => setEditing(false)}
         />

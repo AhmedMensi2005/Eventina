@@ -11,7 +11,7 @@ import shared from "../company/CompanyProfile.module.css";
 import styles from "./UserProfile.module.css";
 
 export default function UserProfile() {
-  const { data, error, retry, save } = useUserProfile();
+  const { data, error, retry, save, changePhoto, removePhoto } = useUserProfile();
   const [editing, setEditing] = useState(false);
   const page = `${shared.page} ${styles.page}`;
 
@@ -32,7 +32,7 @@ export default function UserProfile() {
 
   return (
     <div className={page}>
-      <ProfileHeader profile={data} onEdit={() => setEditing(true)} />
+      <ProfileHeader profile={data} onEdit={() => setEditing(true)} onChangePhoto={changePhoto} onRemovePhoto={removePhoto} />
       {editing && (
         <EditProfileForm
           initial={{ firstName: data.firstName, lastName: data.lastName, email: data.email }}
