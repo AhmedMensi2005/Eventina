@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { getCurrentUser, type UserRole } from "@/services/auth.service ";
+import { formatEventCategory } from "@/types/event";
 import { useEventDetails } from "./EventDetailsProvider";
 import styles from "./EventNavBar.module.css";
 
@@ -18,7 +19,7 @@ type Tab = {
 // Organizers read and operate on assigned events but never edit their
 // settings, so the join-form editor stays with admins and managers.
 const tabs: Tab[] = [
-  { label: "Contexte", slug: "contexte", roles: ["ADMIN", "MANAGER", "ORGANIZER"] },
+  { label: "Context", slug: "contexte", roles: ["ADMIN", "MANAGER", "ORGANIZER"] },
   { label: "Join Form", slug: "join-form", roles: ["ADMIN", "MANAGER"] },
   { label: "Planning", slug: "planning", roles: ["ADMIN", "MANAGER", "ORGANIZER"] },
   { label: "Dashboard", slug: "dashboard", roles: ["ADMIN", "MANAGER", "ORGANIZER"] },
@@ -27,15 +28,15 @@ const tabs: Tab[] = [
 ];
 
 function formatDate(date: string) {
-  if (!date) return "Non précisée";
+  if (!date) return "Not specified";
 
   const parsedDate = new Date(date);
 
   if (Number.isNaN(parsedDate.getTime())) {
-    return "Non précisée";
+    return "Not specified";
   }
 
-  return parsedDate.toLocaleDateString("fr-FR", {
+  return parsedDate.toLocaleDateString("en-GB", {
     weekday: "long",
     day: "numeric",
     month: "long",
@@ -52,7 +53,7 @@ function formatTime(date: string) {
     return "--:--";
   }
 
-  return parsedDate.toLocaleTimeString("fr-FR", {
+  return parsedDate.toLocaleTimeString("en-GB", {
     hour: "2-digit",
     minute: "2-digit",
   });
@@ -77,7 +78,7 @@ export default function EventNavBar() {
   if (loading) {
     return (
       <header className={styles.header}>
-        <p>Chargement de l&apos;événement...</p>
+        <p>Loading event...</p>
       </header>
     );
   }
@@ -85,10 +86,10 @@ export default function EventNavBar() {
   if (error || !event) {
     return (
       <header className={styles.header}>
-        <p>{error || "Événement introuvable."}</p>
+        <p>{error || "Event not found."}</p>
 
         <Link href="/admin/events" className={styles.backLink}>
-          ← Tous les événements
+          ← All events
         </Link>
       </header>
     );
@@ -97,12 +98,12 @@ export default function EventNavBar() {
   return (
     <header className={styles.header}>
       <Link href="/admin/events" className={styles.backLink}>
-        ← Tous les événements
+        ← All events
       </Link>
 
       <div className={styles.eventInfo}>
         <span className={styles.category}>
-          {event.categorie}
+          {formatEventCategory(event.categorie)}
         </span>
 
         <span className={styles.status}>
@@ -122,23 +123,23 @@ export default function EventNavBar() {
         </div>
 
         <div className={styles.metadataItem}>
-          <span className={styles.metadataLabel}>HORAIRES</span>
+          <span className={styles.metadataLabel}>TIME</span>
           <span className={styles.metadataValue}>
             {formatTime(event.startsAt)} – {formatTime(event.endsAt)}
           </span>
         </div>
 
         <div className={styles.metadataItem}>
-          <span className={styles.metadataLabel}>LIEU</span>
+          <span className={styles.metadataLabel}>LOCATION</span>
           <span className={styles.metadataValue}>
-            {event.location || "Non précisé"}
+            {event.location || "Not specified"}
           </span>
         </div>
 
         <div className={styles.metadataItem}>
-          <span className={styles.metadataLabel}>CAPACITÉ</span>
+          <span className={styles.metadataLabel}>CAPACITY</span>
           <span className={styles.metadataValue}>
-            {event.capacity} places
+            {event.capacity} seats
           </span>
         </div>
       </div>

@@ -19,7 +19,7 @@ export default function ParticipantContextContent() {
         <div
           className={styles.coverImage}
           style={{
-            backgroundImage: `linear-gradient(rgba(37, 21, 28, .25), rgba(37, 21, 28, .55)), url("${event.imageUrl || "/images/event-cover.jpg"}")`,
+            backgroundImage: `linear-gradient(rgba(37, 21, 28, .25), rgba(37, 21, 28, .55)), url("${event.imageUrl || "/images/eventina-logo.svg"}")`,
           }}
         >
           <span>{event.categorie}</span>

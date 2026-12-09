@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675" role="img" aria-label="Eventina">
+  <defs>
+    <linearGradient id="eventinaBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3F1A28" />
+      <stop offset="0.55" stop-color="#542536" />
+      <stop offset="1" stop-color="#6D2C3F" />
+    </linearGradient>
+    <radialGradient id="eventinaGlow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#D5AF86" stop-opacity="0.20" />
+      <stop offset="1" stop-color="#D5AF86" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+
+  <rect width="1200" height="675" fill="url(#eventinaBg)" />
+  <rect width="1200" height="675" fill="url(#eventinaGlow)" />
+
+  <!-- Decorative rings kept away from the wordmark and from the card title area. -->
+  <circle cx="130" cy="600" r="210" fill="none" stroke="#D5AF86" stroke-opacity="0.14" stroke-width="1.5" />
+  <circle cx="130" cy="600" r="300" fill="none" stroke="#D5AF86" stroke-opacity="0.08" stroke-width="1.5" />
+  <circle cx="1080" cy="110" r="170" fill="none" stroke="#D5AF86" stroke-opacity="0.10" stroke-width="1.5" />
+
+  <!-- Brand wordmark, anchored bottom-right so overlaid event titles stay readable. -->
+  <text x="1080" y="425" text-anchor="end"
+        font-family="Georgia, 'Times New Roman', serif"
+        font-size="92" font-weight="400" letter-spacing="2" fill="#FAF3EB">Eventina</text>
+
+  <line x1="812" y1="455" x2="1080" y2="455" stroke="#D5AF86" stroke-width="1.5" stroke-linecap="round" />
+
+  <text x="1080" y="487" text-anchor="end"
+        font-family="Georgia, 'Times New Roman', serif"
+        font-size="18" letter-spacing="7" fill="#D5AF86">EVENTS &amp; CONNECTIONS</text>
+</svg>

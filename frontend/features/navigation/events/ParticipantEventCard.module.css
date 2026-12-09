@@ -8,7 +8,7 @@
 }
 .cover {
   aspect-ratio: 2.3;
-  background: var(--color-surface-alt) url("/images/event-cover.jpg") center / cover;
+  background: var(--color-surface-alt) url("/images/eventina-logo.svg") center / cover;
 }
 .content { display: flex; flex: 1; flex-direction: column; align-items: start; padding: 16px; }
 .content p { margin: 0 0 6px; font-size: 13px; }

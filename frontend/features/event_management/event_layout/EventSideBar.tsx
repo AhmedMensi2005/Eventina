@@ -11,7 +11,7 @@ export default function EventSideBar() {
   return (
     <aside className={styles.sidebar}>
       <section className={styles.organizerCard}>
-        <h2 className={styles.title}>Organisé par</h2>
+        <h2 className={styles.title}>Organized by</h2>
 
         <div className={styles.organizer}>
           <div className={styles.avatar}>
