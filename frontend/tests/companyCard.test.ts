@@ -1,12 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { validateCompany } from "../features/admin/company/companyForm";
+import { COMPANY_CATEGORIES, categoryLabel } from "../features/admin/company/companyCategories";
 import {
   BANNER_TONES,
   TILE_TONES,
   bannerTone,
   companyInitial,
   eventsLabel,
+  filterCompanies,
   getCompanyEventStats,
   logoToShow,
   tileTone,
@@ -58,16 +60,53 @@ test("company card: the events label is singular or plural", () => {
   assert.equal(eventsLabel(12), "12 événements");
 });
 
-test("company card: count and dominant category come from the public events of each company", () => {
-  const stats = getCompanyEventStats([
-    event(1, "Culture"), event(1, "Technologie"), event(1, "Technologie"),
-    event(2, "Formation"), event(2, "Culture"),
-    event(3, ""), event(null, "Culture"),
-  ]);
-  assert.deepEqual(stats.get(1), { count: 3, category: "Technologie" });
-  assert.deepEqual(stats.get(2), { count: 2, category: "Culture" }); // tie: alphabetical order
-  assert.deepEqual(stats.get(3), { count: 1, category: null });
-  assert.equal(stats.get(4), undefined); // no event: no pill, "Aucun événement"
+test("company card: the events count is the number of public events of each company", () => {
+  const stats = getCompanyEventStats([event(1, "Culture"), event(1, "Technologie"), event(2, ""), event(null, "Culture")]);
+  assert.deepEqual(stats.get(1), { count: 2 });
+  assert.deepEqual(stats.get(2), { count: 1 });
+  assert.equal(stats.get(3), undefined); // no event: "Aucun événement"
+});
+
+const companies = [
+  { id: 1, name: "Alpha Labs", category: "STARTUP" as const },
+  { id: 2, name: "Alpha Club", category: "CLUB" as const },
+  { id: 3, name: "Beta Corp", category: "ENTREPRISE" as const },
+  { id: 4, name: "Old Alpha", category: null },
+  { id: 5, name: "Legacy" },
+];
+const ids = (list: { id: number }[]) => list.map((company) => company.id);
+
+test("company directory: no filter keeps every company, including those without category", () => {
+  assert.deepEqual(ids(filterCompanies(companies, "", "")), [1, 2, 3, 4, 5]);
+});
+
+test("company directory: the category filter keeps only companies with that category", () => {
+  assert.deepEqual(ids(filterCompanies(companies, "", "CLUB")), [2]);
+  assert.deepEqual(ids(filterCompanies(companies, "", "ASSOCIATION")), []);
+});
+
+test("company directory: the name search works alone and combined with the category", () => {
+  assert.deepEqual(ids(filterCompanies(companies, "alpha", "")), [1, 2, 4]);
+  assert.deepEqual(ids(filterCompanies(companies, "alpha", "STARTUP")), [1]);
+  assert.deepEqual(ids(filterCompanies(companies, "beta", "CLUB")), []);
+});
+
+test("company card: the pill shows the label of the category, and nothing without a category", () => {
+  assert.equal(categoryLabel("STARTUP"), "Startup");
+  assert.equal(categoryLabel("CLUB"), "Club");
+  assert.equal(categoryLabel("ENTREPRISE"), "Entreprise");
+  assert.equal(categoryLabel("ASSOCIATION"), "Association");
+  assert.equal(categoryLabel(null), null);
+  assert.equal(categoryLabel(undefined), null);
+  assert.equal(categoryLabel("UNKNOWN"), null);
+});
+
+test("company category form: optional, only the four values are accepted", () => {
+  const base = { name: "Acme", email: "a@acme.test" };
+  assert.deepEqual(validateCompany(base), {});
+  assert.deepEqual(validateCompany({ ...base, category: "" }), {});
+  for (const category of COMPANY_CATEGORIES) assert.deepEqual(validateCompany({ ...base, category: category.value }), {});
+  assert.deepEqual(validateCompany({ ...base, category: "SCHOOL" }), { category: "Choose a category from the list" });
 });
 
 test("company logo form: empty is allowed, only http and https addresses are accepted", () => {

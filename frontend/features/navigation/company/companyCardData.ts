@@ -1,4 +1,5 @@
 import { avatarLetter } from "@/features/admin/company/companyProfileData";
+import type { PublicCompany } from "@/services/company-directory.service";
 import type { Event } from "@/types/event";
 
 // Logic of the organization card: no React and no styling here.
@@ -6,7 +7,7 @@ import type { Event } from "@/types/event";
 export const TILE_TONES = 4;
 export const BANNER_TONES = 3;
 
-export type CompanyEventStats = { count: number; category: string | null };
+export type CompanyEventStats = { count: number };
 
 // Stable number for a company, so its colours never change between visits.
 function hashOf(id: number, name: string) {
@@ -43,23 +44,19 @@ export function eventsLabel(count: number) {
   return count === 1 ? "1 événement" : `${count} événements`;
 }
 
-// Count and most frequent category (alphabetical order on a tie) of the public events of each company.
+// Number of public events of each company.
 export function getCompanyEventStats(events: Event[]) {
-  const byCompany = new Map<number, Map<string, number>>();
-  const totals = new Map<number, number>();
+  const stats = new Map<number, CompanyEventStats>();
   for (const event of events) {
     if (event.companyId == null) continue;
-    totals.set(event.companyId, (totals.get(event.companyId) ?? 0) + 1);
-    if (!event.categorie) continue;
-    const categories = byCompany.get(event.companyId) ?? new Map<string, number>();
-    categories.set(event.categorie, (categories.get(event.categorie) ?? 0) + 1);
-    byCompany.set(event.companyId, categories);
-  }
-
-  const stats = new Map<number, CompanyEventStats>();
-  for (const [companyId, count] of totals) {
-    const ranked = [...(byCompany.get(companyId) ?? [])].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
-    stats.set(companyId, { count, category: ranked[0]?.[0] ?? null });
+    stats.set(event.companyId, { count: (stats.get(event.companyId)?.count ?? 0) + 1 });
   }
   return stats;
+}
+
+// Companies whose name contains the (lower case) query and that have the chosen category.
+// An empty query or category means no filter; a company without category only matches "all".
+export function filterCompanies<T extends Pick<PublicCompany, "name" | "category">>(companies: T[], query: string, category: string) {
+  return companies.filter((company) =>
+    company.name.toLowerCase().includes(query) && (!category || company.category === category));
 }

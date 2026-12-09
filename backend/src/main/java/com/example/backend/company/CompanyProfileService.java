@@ -53,6 +53,7 @@ public class CompanyProfileService {
         company.setName(request.name());
         company.setEmail(email);
         company.setLogoUrl(request.logoUrl());
+        company.setCategory(request.category() == null ? null : CompanyCategory.valueOf(request.category()));
         return profileOf(company);
     }
 
@@ -65,6 +66,7 @@ public class CompanyProfileService {
                 company.getName(),
                 company.getEmail(),
                 company.getLogoUrl(),
+                company.getCategory(),
                 isSignedInAdmin(company),
                 dashboard.kpis().events(),
                 dashboard.kpis().registrations(),

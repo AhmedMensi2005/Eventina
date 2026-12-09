@@ -1,3 +1,4 @@
+import { categoryLabel } from "./companyCategories";
 import { avatarLetter, countLabel } from "./companyProfileData";
 import type { CompanyProfileData } from "./companyProfile.types";
 import styles from "./CompanyProfile.module.css";
@@ -14,6 +15,7 @@ export default function CompanyHeader({ profile, onEdit }: Props) {
         <div className={styles.pills}>
           <span className={styles.pill}>{countLabel(profile.events, "event")}</span>
           <span className={styles.pill}>{countLabel(profile.teamMembers, "team member")}</span>
+          {categoryLabel(profile.category) && <span className={styles.pill}>{categoryLabel(profile.category)}</span>}
         </div>
       </div>
       {profile.canEdit && (

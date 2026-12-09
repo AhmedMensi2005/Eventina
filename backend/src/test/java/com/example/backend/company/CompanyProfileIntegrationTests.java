@@ -182,6 +182,44 @@ class CompanyProfileIntegrationTests {
     }
 
     @Test
+    void adminSavesTheCategoryAndEmptyOrMissingMeansNull() throws Exception {
+        updateWithCategory("admin", "ADMIN", "\"club\"")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.category").value("CLUB"));
+        assertStoredCategory(CompanyCategory.CLUB);
+
+        updateWithCategory("admin", "ADMIN", "\"  \"")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.category").value(nullValue()));
+        assertStoredCategory(null);
+
+        updateWithCategory("admin", "ADMIN", "\"STARTUP\"").andExpect(status().isOk());
+        update("admin", "ADMIN", "Our company", "contact@ours.test")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.category").value(nullValue()));
+        assertStoredCategory(null);
+
+        updateWithCategory("admin", "ADMIN", "null").andExpect(status().isOk());
+        assertStoredCategory(null);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"SCHOOL", "start up", "1"})
+    void unknownCategoryIsRefused(String category) throws Exception {
+        updateWithCategory("admin", "ADMIN", "\"" + category + "\"")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Category must be one of STARTUP, CLUB, ENTREPRISE, ASSOCIATION"));
+        assertStoredCategory(null);
+    }
+
+    @Test
+    void profileExposesTheCategory() throws Exception {
+        company.setCategory(CompanyCategory.ASSOCIATION);
+        companies.save(company);
+        profile("admin", "ADMIN").andExpect(jsonPath("$.category").value("ASSOCIATION"));
+    }
+
+    @Test
     void keepingTheSameEmailIsAllowed() throws Exception {
         update("admin", "ADMIN", "Renamed", "contact@ours.test").andExpect(status().isOk());
     }
@@ -237,6 +275,19 @@ class CompanyProfileIntegrationTests {
         return mvc.perform(put(PROFILE).with(as(account, role))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"name\":\"Our company\",\"email\":\"contact@ours.test\",\"logoUrl\":\"" + logoUrl + "\"}"));
+    }
+
+    // categoryJson is a raw JSON value: a quoted string or null.
+    private ResultActions updateWithCategory(String account, String role, String categoryJson) throws Exception {
+        reload();
+        return mvc.perform(put(PROFILE).with(as(account, role))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"Our company\",\"email\":\"contact@ours.test\",\"category\":" + categoryJson + "}"));
+    }
+
+    private void assertStoredCategory(CompanyCategory category) {
+        reload();
+        assertThat(companies.findById(company.getId()).orElseThrow().getCategory()).isEqualTo(category);
     }
 
     private void assertStoredLogo(String logoUrl) {

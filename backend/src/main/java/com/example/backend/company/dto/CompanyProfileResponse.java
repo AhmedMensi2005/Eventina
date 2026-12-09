@@ -1,5 +1,6 @@
 package com.example.backend.company.dto;
 
+import com.example.backend.company.CompanyCategory;
 import com.example.backend.dashboard.CompanyDashboardResponse.State;
 import com.example.backend.dashboard.CompanyDashboardResponse.Team;
 import java.time.LocalDateTime;
@@ -15,6 +16,7 @@ public record CompanyProfileResponse(
         String name,
         String email,
         String logoUrl,
+        CompanyCategory category,
         boolean canEdit,
         int events,
         int registrations,
