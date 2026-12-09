@@ -1,4 +1,4 @@
-﻿
+
 import Link from "next/link";
 import type { Event } from "@/types/event";
 import styles from "./ParticipantEventCard.module.css";
@@ -39,7 +39,7 @@ export default function ParticipantEventCard({ event }: Props) {
   return (
     <article className={styles.card}>
       <div className={styles.cover} aria-hidden="true"
-        style={{ backgroundImage: `url("${event.imageUrl || "/images/event-cover.jpg"}")` }} />
+        style={{ backgroundImage: `url("${event.imageUrl || "/images/eventina-logo.svg"}")` }} />
       <div className={styles.content}>
         <p className={styles.category}>{event.categorie || "Autre"}</p>
         <h3>{event.title}</h3>

@@ -2,12 +2,18 @@
 "use client";
 
 import { useState } from "react";
+import { createPortal } from "react-dom";
+import dynamic from "next/dynamic";
 
-import EventModel from "./EventModel";
 import { eventService } from "@/services/event.service";
 import type { Event } from "@/types/event";
 
 import styles from "./CreateEvent.module.css";
+
+// The form is only downloaded when the user opens the modal.
+const EventModel = dynamic(() => import("./EventModel"), {
+  ssr: false,
+});
 
 type CreateEventProps = {
   onEventCreated: (event: Event) => void;
@@ -58,16 +64,19 @@ export default function CreateEvent({
         onClick={handleOpen}
       >
         <span className={styles.plus}>+</span>
-        Créer un événement
+        Create event
       </button>
 
-      {isOpen && (
-        <EventModel
-          onClose={handleClose}
-          onSubmit={handleCreate}
-          isSubmitting={isSubmitting}
-        />
-      )}
+      {isOpen &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <EventModel
+            onClose={handleClose}
+            onSubmit={handleCreate}
+            isSubmitting={isSubmitting}
+          />,
+          document.body
+        )}
     </>
   );
 }

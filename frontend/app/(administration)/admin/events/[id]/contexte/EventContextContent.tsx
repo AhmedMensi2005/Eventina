@@ -5,6 +5,7 @@ import { useEventDetails } from "@/features/event_management/event_layout/EventD
 import ContextIntroduction from "@/features/event_management/contexte/ContextIntroduction";
 import ContextWhyMeet from "@/features/event_management/contexte/ContextWhyMeet";
 import ContextObjectives from "@/features/event_management/contexte/ContextObjectives";
+import ContextLocation from "@/features/event_management/contexte/ContextLocation";
 
 import styles from "./page.module.css";
 
@@ -15,7 +16,7 @@ export default function EventContextContent() {
     return (
       <main className={styles.page}>
         <p className={styles.state}>
-          Chargement du contexte...
+          Loading the context...
         </p>
       </main>
     );
@@ -25,7 +26,7 @@ export default function EventContextContent() {
     return (
       <main className={styles.page}>
         <p className={styles.error} role="alert">
-          {error ?? "Événement introuvable."}
+          {error ?? "Event not found."}
         </p>
       </main>
     );
@@ -34,24 +35,30 @@ export default function EventContextContent() {
   return (
     <main className={styles.page}>
       <div className={styles.contextContent}>
-        {event.imageUrl && (
-          <div className={styles.cover}>
-            <img
-              src={event.imageUrl}
-              alt={`Couverture de ${event.title}`}
-            />
-          </div>
-        )}
+        <div className={styles.cover}>
+          <img
+            src={event.imageUrl || "/images/eventina-logo.svg"}
+            alt={`Cover of ${event.title}`}
+          />
+        </div>
 
         <ContextIntroduction
-          subtitle="LE SENS DE CETTE RENCONTRE"
+          subtitle="THE MEANING OF THIS MEETUP"
           title={event.title}
           description={event.description}
         />
 
-        <ContextWhyMeet description={event.whyMeet} />
+        <ContextWhyMeet
+          title="Why meet?"
+          description={event.whyMeet}
+        />
 
-        <ContextObjectives objectives={event.objectives} />
+        <ContextObjectives
+          title="Objectives of this meetup"
+          objectives={event.objectives}
+        />
+
+        <ContextLocation location={event.location} />
       </div>
     </main>
   );

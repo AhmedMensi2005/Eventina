@@ -69,7 +69,7 @@ export default function EventFilters({
             activeTab === "ALL" ? styles.activeTab : ""
           }`}
         >
-          Tous · {counts.all}
+          All · {counts.all}
         </button>
 
         <button
@@ -79,7 +79,7 @@ export default function EventFilters({
             activeTab === "UPCOMING" ? styles.activeTab : ""
           }`}
         >
-          À venir · {counts.upcoming}
+          Upcoming · {counts.upcoming}
         </button>
 
         <button
@@ -89,7 +89,7 @@ export default function EventFilters({
             activeTab === "DRAFT" ? styles.activeTab : ""
           }`}
         >
-          Brouillons · {counts.draft}
+          Drafts · {counts.draft}
         </button>
 
         <button
@@ -99,7 +99,7 @@ export default function EventFilters({
             activeTab === "PAST" ? styles.activeTab : ""
           }`}
         >
-          Passés · {counts.past}
+          Past · {counts.past}
         </button>
       </div>
 
@@ -108,10 +108,10 @@ export default function EventFilters({
         <input
           type="search"
           className={styles.searchInput}
-          placeholder="Rechercher un événement..."
+          placeholder="Search for an event..."
           value={search}
           onChange={(event) => setSearch(event.target.value)}
-          aria-label="Rechercher un événement"
+          aria-label="Search for an event"
         />
 
         <select
@@ -122,27 +122,31 @@ export default function EventFilters({
               event.target.value as DateFilterType
             )
           }
-          aria-label="Filtrer par date"
+          aria-label="Filter by date"
         >
-          <option value="ALL">Toutes les dates</option>
-          <option value="THIS_MONTH">Ce mois-ci</option>
-          <option value="UPCOMING">À venir</option>
-          <option value="PAST">Passés</option>
+          <option value="ALL">All dates</option>
+          <option value="THIS_MONTH">This month</option>
+          <option value="UPCOMING">Upcoming</option>
+          <option value="PAST">Past</option>
         </select>
 
         <select
           className={styles.categorySelect}
           value={categoryFilter}
           onChange={(event) => setCategoryFilter(event.target.value)}
-          aria-label="Filtrer par catégorie"
+          aria-label="Filter by category"
         >
-          <option value="ALL">Toutes les catégories</option>
-          <option value="Technologie">Technologie</option>
-          <option value="Formation">Formation</option>
+          <option value="ALL">All categories</option>
+          <option value="Technologie">Technology</option>
+          <option value="Formation">Training</option>
           <option value="Business">Business</option>
           <option value="Culture">Culture</option>
           <option value="Sport">Sport</option>
-          <option value="Autre">Autre</option>
+          <option value="Bien-être">Wellness</option>
+          <option value="Entrepreneuriat">Entrepreneurship</option>
+          <option value="Arts">Arts</option>
+          <option value="Design">Design</option>
+          <option value="Autre">Other</option>
         </select>
 
         {canCreate && (

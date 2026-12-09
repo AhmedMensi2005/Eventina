@@ -25,14 +25,17 @@ public class EventService {
     private final EventRepository eventRepository;
     private final EventStaffAccess eventStaffAccess;
     private final ScheduleItemRepository scheduleItemRepository;
+    private final EventClock eventClock;
 
     public EventService(
             EventRepository eventRepository,
             EventStaffAccess eventStaffAccess,
-            ScheduleItemRepository scheduleItemRepository) {
+            ScheduleItemRepository scheduleItemRepository,
+            EventClock eventClock) {
         this.eventRepository = eventRepository;
         this.eventStaffAccess = eventStaffAccess;
         this.scheduleItemRepository = scheduleItemRepository;
+        this.eventClock = eventClock;
     }
 
     @Transactional(readOnly = true)
@@ -147,7 +150,7 @@ public class EventService {
 
         if (event.getImageUrl() == null
             || event.getImageUrl().isBlank()) {
-            event.setImageUrl("/images/event-cover.jpg");
+            event.setImageUrl("/images/eventina-logo.svg");
         }
 
         return eventRepository.save(event);
@@ -163,6 +166,16 @@ public class EventService {
 
     public Event updateEvent(Long id, Event updatedEvent) {
         Event existingEvent = eventStaffAccess.requireManage(id);
+
+        // Event information is locked once the event has started.
+        if (existingEvent.getStartsAt() != null
+                && !eventClock.now().isBefore(existingEvent.getStartsAt())) {
+            throw new ResponseStatusException(
+                HttpStatus.CONFLICT,
+                "An event can no longer be edited after its start date."
+            );
+        }
+
         validateEvent(updatedEvent);
 
         existingEvent.setTitle(updatedEvent.getTitle());
@@ -179,7 +192,7 @@ public class EventService {
         existingEvent.setImageUrl(
             updatedEvent.getImageUrl() == null
                 || updatedEvent.getImageUrl().isBlank()
-                    ? "/images/event-cover.jpg"
+                    ? "/images/eventina-logo.svg"
                     : updatedEvent.getImageUrl()
         );
 

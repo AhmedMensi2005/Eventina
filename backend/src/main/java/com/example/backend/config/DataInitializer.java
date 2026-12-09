@@ -26,6 +26,8 @@ import com.example.backend.user.UserRepository;
 @Profile("dev")
 public class DataInitializer implements CommandLineRunner {
 
+    private static final String DEFAULT_EVENT_IMAGE = "/images/eventina-logo.svg";
+
     private final CompanyRepository companyRepository;
     private final UserRepository userRepository;
     private final EventRepository eventRepository;
@@ -286,6 +288,7 @@ public class DataInitializer implements CommandLineRunner {
         event.setObjectives(List.of(new EventObjective("Test objective", "Test objectives for " + title, 0)));
         event.setCategorie(category);
         event.setLocation(location);
+        event.setImageUrl(DEFAULT_EVENT_IMAGE);
         event.setStartsAt(start);
         event.setEndsAt(start.plusHours(4));
         event.setCapacity(capacity);

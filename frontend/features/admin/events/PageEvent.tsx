@@ -23,7 +23,7 @@ import styles from "./PageEvent.module.css";
 
 export default function PageEvent() {
   return (
-    <Suspense fallback={<p>Chargement des événements...</p>}>
+    <Suspense fallback={<p>Loading events...</p>}>
       <EventList />
     </Suspense>
   );
@@ -38,15 +38,15 @@ function EventList() {
   // État du chargement et des erreurs
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  // Organizers work on assigned events; only admins and managers create them.
-  const [canCreateEvents, setCanCreateEvents] = useState(false);
+  // Organizers work on assigned events; only admins and managers can create or edit them.
+  const [canManageEvents, setCanManageEvents] = useState(false);
 
   useEffect(() => {
     getCurrentUser()
       .then((user) =>
-        setCanCreateEvents(user.role === "ADMIN" || user.role === "MANAGER")
+        setCanManageEvents(user.role === "ADMIN" || user.role === "MANAGER")
       )
-      .catch(() => setCanCreateEvents(false));
+      .catch(() => setCanManageEvents(false));
   }, []);
 
   // État des filtres
@@ -79,10 +79,10 @@ function EventList() {
         setAllEvents(data);
       } catch (err) {
         console.error(
-          "Erreur de récupération des événements :",
+          "Failed to load events:",
           err
         );
-        setError("Impossible de charger les événements.");
+        setError("Unable to load events.");
       }
     };
 
@@ -139,8 +139,8 @@ function EventList() {
         const results = await eventService.searchEvents(criteria);
         if (isCurrentRequest) setEvents(results);
       } catch (err) {
-        console.error("Erreur lors de la recherche des événements :", err);
-        if (isCurrentRequest) setError("Impossible de rechercher les événements.");
+        console.error("Event search failed:", err);
+        if (isCurrentRequest) setError("Unable to search events.");
       } finally {
         if (isCurrentRequest) setLoading(false);
       }
@@ -166,6 +166,21 @@ function EventList() {
     setSearch("");
     setDateFilter("ALL");
     setCategoryFilter("ALL");
+  };
+
+  // UPDATE AN EXISTING EVENT
+  const handleEventUpdated = (updatedEvent: Event) => {
+    setEvents((previousEvents) =>
+      previousEvents.map((event) =>
+        event.id === updatedEvent.id ? updatedEvent : event
+      )
+    );
+
+    setAllEvents((previousEvents) =>
+      previousEvents.map((event) =>
+        event.id === updatedEvent.id ? updatedEvent : event
+      )
+    );
   };
 
   // CALCUL DES COMPTEURS
@@ -304,15 +319,15 @@ function EventList() {
       <section className={styles.pageHeader}>
         <div className={styles.heading}>
           <p className={styles.eyebrow}>
-            Espace événementiel
+            Event management
           </p>
 
           <h1 className={styles.pageTitle}>
-            Événements
+            Events
           </h1>
 
           <p className={styles.pageDescription}>
-            Créez, coordonnez et suivez tous vos événements.
+            Create, coordinate and track all your events.
           </p>
         </div>
       </section>
@@ -330,19 +345,19 @@ function EventList() {
           setCategoryFilter={setCategoryFilter}
           counts={counts}
           onEventCreated={handleEventCreated}
-          canCreate={canCreateEvents}
+          canCreate={canManageEvents}
         />
       </div>
 
       {/* LISTE DES ÉVÉNEMENTS */}
       <section className={styles.section}>
         <p className={styles.sectionLabel}>
-          Vos événements
+          Your events
         </p>
 
         {loading ? (
           <div className={styles.loading}>
-            Chargement des événements...
+            Loading events...
           </div>
         ) : error ? (
           <div
@@ -355,7 +370,7 @@ function EventList() {
               type="button"
               onClick={() => window.location.reload()}
             >
-              Réessayer
+              Try again
             </button>
           </div>
         ) : filteredEvents.length > 0 ? (
@@ -364,11 +379,16 @@ function EventList() {
               <EventCard
                 key={event.id}
                 event={event}
+                canManage={canManageEvents}
+                onEventUpdated={handleEventUpdated}
               />
             ))}
           </div>
         ) : (
           <EmptyState
+            title="No events found"
+            description="Try another keyword or reset your filters to discover new meetups."
+            resetLabel="Reset filters"
             onReset={resetFilters}
           />
         )}
@@ -377,11 +397,11 @@ function EventList() {
       {/* PIED DE PAGE */}
       <footer className={styles.footer}>
         <span>
-          {filteredEvents.length} événement(s) affiché(s)
+          {filteredEvents.length} event(s) displayed
         </span>
 
         <span>
-          Eventina · Gestion des événements
+          Eventina · Event management
         </span>
       </footer>
     </div>

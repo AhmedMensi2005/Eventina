@@ -1,7 +1,7 @@
 
 .eventsPage {
   min-height: calc(100vh - 52px);
-  padding: var(--space-3);
+  padding: calc(var(--space-8) + var(--space-3)) var(--space-4) var(--space-4);
   background-color: var(--color-bg);
   color: var(--color-text);
 }
@@ -110,7 +110,7 @@
 
 @media (max-width: 650px) {
   .eventsPage {
-    padding: var(--space-2);
+    padding: calc(var(--space-8) + var(--space-2)) var(--space-2) var(--space-2);
   }
 
   .pageHeader {

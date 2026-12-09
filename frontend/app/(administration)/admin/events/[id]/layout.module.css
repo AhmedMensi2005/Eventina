@@ -1,6 +1,9 @@
 
 .layout {
+  box-sizing: border-box;
   min-height: 100vh;
+  /* Clears the fixed admin navbar (64px). */
+  padding-top: var(--space-8);
   background: var(--color-bg);
 }
 
@@ -8,7 +11,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) 20rem;
   gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
+  padding: var(--space-3) var(--space-4) var(--space-4);
   align-items: start;
   min-height: calc(100vh - 20rem);
 }

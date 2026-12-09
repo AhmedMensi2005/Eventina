@@ -10,7 +10,7 @@ export default function ContextImage({
   imageUrl,
   title,
 }: ContextImageProps) {
-  const image = imageUrl || "/images/event-cover.jpg";
+  const image = imageUrl || "/images/eventina-logo.svg";
 
   return (
     <section className={styles.container}>

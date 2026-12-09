@@ -33,7 +33,7 @@
       rgba(37, 21, 28, 0.2),
       rgba(37, 21, 28, 0.2)
     ),
-    url("/images/event-cover.jpg") center 45% / cover no-repeat;
+    url("/images/eventina-logo.svg") center 45% / cover no-repeat;
 }
 
 .coverOverlay {
@@ -154,6 +154,13 @@
 }
 
 /* Bouton */
+
+.actions {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  margin-top: 8px;
+}
 
 .viewButton {
   display: flex;
